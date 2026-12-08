@@ -1,0 +1,8 @@
+{
+    "python-envs.defaultEnvManager": "ms-python.python:system",
+    "python.analysis.extraPaths": [
+        "./backend",
+        "./backend/app"
+    ],
+    "python.terminal.useEnvFile": true
+}
