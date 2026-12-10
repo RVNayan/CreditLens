@@ -50,8 +50,9 @@ async def upload_report(file: UploadFile = File(...)):
                 status_code=422,
                 detail="No text Found, OCR may be required"
             )
-            
-            
+
+        
+        
         analysis = await run_in_threadpool(
             analyse_credit_report,
             extracted_text    
@@ -62,14 +63,27 @@ async def upload_report(file: UploadFile = File(...)):
                 status_code=502,
                 detail="Gemini returned an empty response"
             )            
-            
+        accounts = [
+            account.model_dump()
+            for account in analysis.accounts
+        ]
+
+        # Calculate total EMI from currently active accounts only.
+        total_active_emi = sum(
+            account.emi_amount or 0
+            for account in analysis.accounts
+            if account.account_status
+            and account.account_status.lower() in ["active", "payment delayed"]
+        )
+
         return {
             "filename": file.filename,
             "pages": page_count,
-            "accounts": [
-                         account.model_dump()
-                         for account in analysis.accounts
-                         ]
+            "accounts": accounts,
+            "summary": {
+                "total_accounts": len(accounts),
+                "total_active_emi": total_active_emi,
+            }
         }
     except Exception:
         raise

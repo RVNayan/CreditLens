@@ -1,0 +1,1004 @@
+
+import { useState } from "react";
+import { useNavigate } from "react-router-dom";
+
+import {
+  CalendarDays,
+  ChevronDown,
+  ChevronLeft,
+  ChevronRight,
+  Download,
+  LayoutDashboard,
+  Menu,
+  Table,
+  Wallet,
+} from "lucide-react";
+
+import type { AnalysisResult } from "../types/credit";
+
+interface Props {
+  result: AnalysisResult;
+}
+
+type Section = "accounts" | "obligations" | "calendar";
+
+const formatINR = (value: number) =>
+  new Intl.NumberFormat("en-IN", {
+    style: "currency",
+    currency: "INR",
+    maximumFractionDigits: 0,
+  }).format(value);
+
+const formatDate = (value: string | null) => {
+  if (!value) return "Not Reported";
+
+  const [year, month, day] = value.split("-");
+
+  if (!year || !month || !day) return value;
+
+  return `${day}-${month}-${year}`;
+};
+
+// Add one month while preserving the day where possible.
+// Example: 31 January -> 28 February.
+const addOneMonth = (dateString: string): string | null => {
+  const [year, month, day] = dateString.split("-").map(Number);
+
+  if (!year || !month || !day) return null;
+
+  const targetMonth = month; // JS months are zero-indexed here.
+  const lastDay = new Date(year, targetMonth + 1, 0).getDate();
+  const adjustedDay = Math.min(day, lastDay);
+
+  const nextDate = new Date(year, targetMonth, adjustedDay);
+
+  const y = nextDate.getFullYear();
+  const m = String(nextDate.getMonth() + 1).padStart(2, "0");
+  const d = String(nextDate.getDate()).padStart(2, "0");
+
+  return `${y}-${m}-${d}`;
+};
+
+function AnalyticsPage({ result }: Props) {
+  const navigate = useNavigate();
+
+  const [activeSection, setActiveSection] =
+    useState<Section>("accounts");
+
+  const [sidebarOpen, setSidebarOpen] = useState(true);
+
+  const [showAllAccounts, setShowAllAccounts] =
+    useState(false);
+
+  const [selectedMonth, setSelectedMonth] =
+    useState(new Date().getMonth());
+
+  const [selectedYear, setSelectedYear] =
+    useState(new Date().getFullYear());
+
+  const accounts = result.accounts ?? [];
+
+  // -----------------------------
+  // ACTIVE ACCOUNTS
+  // -----------------------------
+
+  const activeAccounts = accounts.filter((account) => {
+    const status = account.account_status
+      ?.trim()
+      .toLowerCase();
+
+    return (
+      status === "active" ||
+      status === "payment delayed"
+    );
+  });
+
+  // -----------------------------
+  // EMI SUMMARY
+  // -----------------------------
+
+  const totalEMI = result.summary.total_active_emi;
+
+  const accountsWithEMI = activeAccounts.filter(
+    (account) => account.emi_amount !== null
+  );
+
+  // -----------------------------
+  // ESTIMATED EMI DATES
+  // -----------------------------
+
+  const estimatedEMIs = activeAccounts.flatMap(
+    (account, index) => {
+      const isMonthly =
+        account.payment_frequency?.trim().toLowerCase() ===
+        "monthly";
+
+      if (
+        !isMonthly ||
+        account.emi_amount === null ||
+        !account.last_payment_date
+      ) {
+        return [];
+      }
+
+      const nextDate = addOneMonth(
+        account.last_payment_date
+      );
+
+      if (!nextDate) return [];
+
+      return [{
+        id: account.account_number ?? `${account.lender}-${index}`,
+        lender: account.lender,
+        account_type: account.account_type,
+        amount: account.emi_amount,
+        last_payment_date: account.last_payment_date,
+        estimated_date: nextDate,
+      }];
+    }
+  );
+
+  // -----------------------------
+  // CSV DOWNLOAD
+  // -----------------------------
+
+  const downloadCSV = () => {
+    const headers = [
+      "Lender",
+      "Account Number",
+      "Account Type",
+      "Account Status",
+      "Outstanding Balance",
+      "Sanctioned Amount",
+      "Credit Limit",
+      "Overdue Amount",
+      "EMI Amount",
+      "Last Payment Date",
+      "Estimated Next EMI Date",
+    ];
+
+    const rows = accounts.map((account) => {
+      const isMonthly =
+        account.payment_frequency?.trim().toLowerCase() ===
+        "monthly";
+
+      const estimatedDate =
+        isMonthly &&
+        account.emi_amount !== null &&
+        account.last_payment_date
+          ? addOneMonth(account.last_payment_date) ?? ""
+          : "";
+
+      return [
+        account.lender,
+        account.account_number ?? "",
+        account.account_type,
+        account.account_status ?? "",
+        account.outstanding_balance ?? "",
+        account.sanctioned_amount ?? "",
+        account.credit_limit ?? "",
+        account.overdue_amount ?? "",
+        account.emi_amount ?? "",
+        account.last_payment_date ?? "",
+        estimatedDate,
+      ];
+    });
+
+    const csv = [headers, ...rows]
+      .map((row) =>
+        row
+          .map((value) =>
+            `"${String(value).replace(/"/g, '""')}"`
+          )
+          .join(",")
+      )
+      .join("\n");
+
+    const blob = new Blob(
+      ["\uFEFF" + csv],
+      { type: "text/csv;charset=utf-8;" }
+    );
+
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+
+    link.href = url;
+    link.download = "creditlens_accounts.csv";
+    link.click();
+
+    URL.revokeObjectURL(url);
+  };
+
+  // -----------------------------
+  // CALENDAR
+  // -----------------------------
+
+  const today = new Date();
+
+  const todayString = [
+    today.getFullYear(),
+    String(today.getMonth() + 1).padStart(2, "0"),
+    String(today.getDate()).padStart(2, "0"),
+  ].join("-");
+
+  const firstDay = new Date(
+    selectedYear,
+    selectedMonth,
+    1
+  ).getDay();
+
+  const daysInMonth = new Date(
+    selectedYear,
+    selectedMonth + 1,
+    0
+  ).getDate();
+
+  // Monday-first calendar
+  const calendarDays = [
+    ...Array((firstDay + 6) % 7).fill(null),
+    ...Array.from(
+      { length: daysInMonth },
+      (_, index) => index + 1
+    ),
+  ];
+
+  const getDateString = (day: number) =>
+    `${selectedYear}-${String(selectedMonth + 1).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+
+  const getEMIsForDay = (day: number) => {
+    const dateString = getDateString(day);
+
+    return estimatedEMIs.filter(
+      (emi) => emi.estimated_date === dateString
+    );
+  };
+
+  const changeMonth = (direction: number) => {
+    const date = new Date(
+      selectedYear,
+      selectedMonth + direction,
+      1
+    );
+
+    setSelectedMonth(date.getMonth());
+    setSelectedYear(date.getFullYear());
+  };
+
+  const monthName = new Date(
+    selectedYear,
+    selectedMonth
+  ).toLocaleString("en-IN", {
+    month: "long",
+    year: "numeric",
+  });
+
+  const selectedMonthEMIs = estimatedEMIs.filter(
+    (emi) =>
+      emi.estimated_date.startsWith(
+        `${selectedYear}-${String(selectedMonth + 1).padStart(2, "0")}`
+      )
+  );
+
+  const monthTotal = selectedMonthEMIs.reduce(
+    (sum, emi) => sum + emi.amount,
+    0
+  );
+
+  // -----------------------------
+  // NAVIGATION
+  // -----------------------------
+
+  const sectionItems = [
+    {
+      id: "accounts" as Section,
+      label: "Loan Accounts",
+      icon: Table,
+    },
+    {
+      id: "obligations" as Section,
+      label: "EMI Obligations",
+      icon: Wallet,
+    },
+    {
+      id: "calendar" as Section,
+      label: "EMI Calendar",
+      icon: CalendarDays,
+    },
+  ];
+
+  // -----------------------------
+  // RENDER
+  // -----------------------------
+
+  return (
+    <div className="min-h-screen bg-slate-950 text-white flex">
+
+      {/* SIDEBAR */}
+
+      <aside
+        className={`${
+          sidebarOpen ? "w-64" : "w-20"
+        } shrink-0 bg-slate-900 border-r border-slate-800
+           transition-all duration-300 p-4 flex flex-col`}
+      >
+        <div className="flex items-center justify-between mb-10">
+
+          {sidebarOpen && (
+            <h1 className="text-xl font-bold text-emerald-400">
+              CreditLens
+            </h1>
+          )}
+
+          <button
+            onClick={() => setSidebarOpen(!sidebarOpen)}
+            className="p-2 rounded-lg hover:bg-slate-800"
+            aria-label="Toggle sidebar"
+          >
+            <Menu size={20} />
+          </button>
+
+        </div>
+
+        {sidebarOpen && (
+          <p className="text-xs uppercase tracking-wider
+                        text-slate-500 mb-4">
+            Analytics
+          </p>
+        )}
+
+        <nav className="space-y-2">
+
+          {sectionItems.map((item) => {
+            const Icon = item.icon;
+            const active = activeSection === item.id;
+
+            return (
+              <button
+                key={item.id}
+                onClick={() => setActiveSection(item.id)}
+                title={!sidebarOpen ? item.label : undefined}
+                className={`w-full flex items-center gap-3
+                  rounded-lg px-3 py-3 text-sm transition
+                  ${
+                    active
+                      ? "bg-emerald-600/15 text-emerald-400"
+                      : "text-slate-400 hover:bg-slate-800 hover:text-white"
+                  }`}
+              >
+                <Icon size={20} />
+
+                {sidebarOpen && (
+                  <span>{item.label}</span>
+                )}
+              </button>
+            );
+          })}
+
+        </nav>
+
+        <div className="mt-auto">
+          <button
+            onClick={() => navigate("/")}
+            className="w-full flex items-center gap-3
+                       rounded-lg px-3 py-3 text-sm
+                       text-slate-400 hover:bg-slate-800"
+          >
+            <LayoutDashboard size={20} />
+            {sidebarOpen && "Upload another report"}
+          </button>
+        </div>
+
+      </aside>
+
+      {/* MAIN CONTENT */}
+
+      <main className="flex-1 min-w-0 p-5 md:p-8">
+
+        <header className="mb-8">
+          <h2 className="text-2xl font-bold">
+            {
+              sectionItems.find(
+                (item) => item.id === activeSection
+              )?.label
+            }
+          </h2>
+
+          <p className="text-sm text-slate-400 mt-1">
+            {result.filename} · {result.pages} pages
+          </p>
+        </header>
+
+        {/* ACCOUNTS SECTION */}
+
+        {activeSection === "accounts" && (
+          <section className="bg-slate-900 border
+                              border-slate-800 rounded-xl">
+
+            <div className="p-5 flex flex-wrap justify-between
+                            items-center gap-3">
+
+              <div>
+                <h3 className="font-semibold text-lg">
+                  Extracted Loan Accounts
+                </h3>
+
+                <p className="text-sm text-slate-400 mt-1">
+                  {accounts.length} accounts identified
+                </p>
+              </div>
+
+              <div className="flex gap-2">
+
+                <button
+                  onClick={downloadCSV}
+                  className="flex items-center gap-2 px-4 py-2
+                             rounded-lg bg-emerald-600
+                             hover:bg-emerald-500 text-sm"
+                >
+                  <Download size={16} />
+                  Download CSV
+                </button>
+
+                <button
+                  onClick={() =>
+                    setShowAllAccounts(!showAllAccounts)
+                  }
+                  className="flex items-center gap-2 px-4 py-2
+                             rounded-lg bg-slate-800
+                             hover:bg-slate-700 text-sm"
+                >
+                  {showAllAccounts ? "Show Less" : "Show All"}
+
+                  <ChevronDown
+                    size={16}
+                    className={
+                      showAllAccounts ? "rotate-180" : ""
+                    }
+                  />
+                </button>
+
+              </div>
+            </div>
+
+            <div className="overflow-x-auto">
+
+              <table className="w-full text-sm text-left">
+
+                <thead className="bg-slate-800 text-slate-300">
+                  <tr>
+                    <th className="p-4">Lender</th>
+                    <th className="p-4">Account Type</th>
+                    <th className="p-4">Status</th>
+                    <th className="p-4">Outstanding</th>
+                    <th className="p-4">EMI</th>
+                    <th className="p-4">Last Payment</th>
+                  </tr>
+                </thead>
+
+                <tbody>
+
+                  {accounts
+                    .slice(
+                      0,
+                      showAllAccounts ? accounts.length : 3
+                    )
+                    .map((account, index) => (
+
+                      <tr
+                        key={account.account_number ?? index}
+                        className="border-t border-slate-800
+                                   hover:bg-slate-800/50"
+                      >
+
+                        <td className="p-4 font-medium">
+                          {account.lender}
+                        </td>
+
+                        <td className="p-4">
+                          {account.account_type}
+                        </td>
+
+                        <td className="p-4">
+                          {account.account_status ?? "Not Available"}
+                        </td>
+
+                        <td className="p-4">
+                          {account.outstanding_balance === null
+                            ? "Not Available"
+                            : formatINR(account.outstanding_balance)}
+                        </td>
+
+                        <td className="p-4">
+                          {account.emi_amount === null
+                            ? "Not Reported"
+                            : formatINR(account.emi_amount)}
+                        </td>
+
+                        <td className="p-4">
+                          {formatDate(account.last_payment_date)}
+                        </td>
+
+                      </tr>
+                    ))}
+
+                </tbody>
+
+              </table>
+
+              {accounts.length === 0 && (
+                <p className="p-6 text-slate-400">
+                  No accounts were extracted.
+                </p>
+              )}
+
+            </div>
+
+            {!showAllAccounts && accounts.length > 3 && (
+              <p className="p-4 text-xs text-slate-500">
+                Showing 3 of {accounts.length} accounts.
+              </p>
+            )}
+
+          </section>
+        )}
+
+        {/* EMI OBLIGATIONS SECTION */}
+
+        {activeSection === "obligations" && (
+          <section className="space-y-6">
+
+            <div>
+              <h3 className="text-lg font-semibold">
+                Current EMI Obligations
+              </h3>
+
+              <p className="text-sm text-slate-400">
+                Based on EMI amounts reported in active accounts
+              </p>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+
+              <div className="bg-slate-900 border border-slate-800
+                              rounded-xl p-6">
+                <p className="text-sm text-slate-400">
+                  Total Active EMI
+                </p>
+
+                <h3 className="text-2xl font-bold mt-3">
+                  {formatINR(totalEMI)}
+                </h3>
+              </div>
+
+              <div className="bg-slate-900 border border-slate-800
+                              rounded-xl p-6">
+                <p className="text-sm text-slate-400">
+                  Active Accounts
+                </p>
+
+                <h3 className="text-2xl font-bold mt-3">
+                  {activeAccounts.length}
+                </h3>
+              </div>
+
+              <div className="bg-slate-900 border border-slate-800
+                              rounded-xl p-6">
+                <p className="text-sm text-slate-400">
+                  Accounts with EMI Reported
+                </p>
+
+                <h3 className="text-2xl font-bold mt-3">
+                  {accountsWithEMI.length}
+                </h3>
+              </div>
+
+            </div>
+
+            <div className="bg-slate-900 border border-slate-800
+                            rounded-xl overflow-x-auto">
+
+              <table className="w-full text-sm text-left">
+
+                <thead className="bg-slate-800 text-slate-300">
+                  <tr>
+                    <th className="p-4">Lender</th>
+                    <th className="p-4">Account Type</th>
+                    <th className="p-4">EMI Amount</th>
+                    <th className="p-4">Last Payment Date</th>
+                  </tr>
+                </thead>
+
+                <tbody>
+
+                  {activeAccounts.map((account, index) => (
+
+                    <tr
+                      key={account.account_number ?? index}
+                      className="border-t border-slate-800"
+                    >
+
+                      <td className="p-4">
+                        {account.lender}
+                      </td>
+
+                      <td className="p-4">
+                        {account.account_type}
+                      </td>
+
+                      <td className="p-4">
+                        {account.emi_amount === null
+                          ? "Not Reported"
+                          : formatINR(account.emi_amount)}
+                      </td>
+
+                      <td className="p-4">
+                        {formatDate(account.last_payment_date)}
+                      </td>
+
+                    </tr>
+
+                  ))}
+
+                </tbody>
+
+              </table>
+
+            </div>
+
+          </section>
+        )}
+
+        {/* EMI CALENDAR SECTION */}
+
+        {activeSection === "calendar" && (
+          <section className="space-y-6">
+
+            <div className="bg-slate-900 border border-slate-800
+                            rounded-xl p-5 md:p-7">
+
+              {/* CALENDAR HEADER */}
+
+              <div className="flex flex-wrap items-center
+                              justify-between gap-3 mb-6">
+
+                <div>
+                  <h3 className="text-lg font-semibold">
+                    Estimated EMI Debit Calendar
+                  </h3>
+
+                  <p className="text-sm text-slate-400 mt-1">
+                    {monthName}
+                  </p>
+                </div>
+
+                <div className="flex items-center gap-2">
+
+                  <button
+                    onClick={() => changeMonth(-1)}
+                    className="p-2 rounded-lg bg-slate-800
+                               hover:bg-slate-700"
+                    aria-label="Previous month"
+                  >
+                    <ChevronLeft size={18} />
+                  </button>
+
+                  <button
+                    onClick={() => {
+                      setSelectedMonth(today.getMonth());
+                      setSelectedYear(today.getFullYear());
+                    }}
+                    className="px-3 py-2 rounded-lg bg-slate-800
+                               text-sm"
+                  >
+                    Today
+                  </button>
+
+                  <button
+                    onClick={() => changeMonth(1)}
+                    className="p-2 rounded-lg bg-slate-800
+                               hover:bg-slate-700"
+                    aria-label="Next month"
+                  >
+                    <ChevronRight size={18} />
+                  </button>
+
+                </div>
+
+              </div>
+
+              {/* ESTIMATE NOTICE */}
+
+              <div className="rounded-lg bg-slate-800/70 p-4 mb-6">
+                <p className="text-sm text-slate-300">
+                  Estimated dates are calculated by adding one
+                  month to the last reported payment date.
+                  Actual debit dates may differ.
+                </p>
+              </div>
+
+              {/* MONTH SUMMARY */}
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-6">
+
+                <div className="bg-slate-800/60 rounded-lg p-4">
+                  <p className="text-sm text-slate-400">
+                    Estimated EMI Amount
+                  </p>
+
+                  <p className="text-xl font-semibold mt-2">
+                    {formatINR(monthTotal)}
+                  </p>
+                </div>
+
+                <div className="bg-slate-800/60 rounded-lg p-4">
+                  <p className="text-sm text-slate-400">
+                    Estimated Debit Events
+                  </p>
+
+                  <p className="text-xl font-semibold mt-2">
+                    {selectedMonthEMIs.length}
+                  </p>
+                </div>
+
+              </div>
+
+              {/* LEGEND */}
+
+              <div className="flex flex-wrap gap-5 mb-6 text-sm">
+
+                <div className="flex items-center gap-2">
+                  <span className="w-3 h-3 rounded-full bg-blue-500" />
+                  <span className="text-slate-300">
+                    Upcoming estimate
+                  </span>
+                </div>
+
+                <div className="flex items-center gap-2">
+                  <span className="w-3 h-3 rounded-full bg-yellow-400" />
+                  <span className="text-slate-300">
+                    Estimated date is today
+                  </span>
+                </div>
+
+                <div className="flex items-center gap-2">
+                  <span className="w-3 h-3 rounded-full bg-slate-500" />
+                  <span className="text-slate-300">
+                    Date passed — verify payment
+                  </span>
+                </div>
+
+              </div>
+
+              {/* WEEKDAY HEADERS */}
+
+              <div className="grid grid-cols-7 gap-2 mb-2">
+
+                {["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
+                  .map((day) => (
+                    <div
+                      key={day}
+                      className="text-center text-xs
+                                 text-slate-500 py-2"
+                    >
+                      {day}
+                    </div>
+                  ))}
+
+              </div>
+
+              {/* CALENDAR GRID */}
+
+              <div className="grid grid-cols-7 gap-2">
+
+                {calendarDays.map((day, index) => {
+
+                  if (!day) {
+                    return (
+                      <div
+                        key={`empty-${index}`}
+                        className="min-h-20 md:min-h-28"
+                      />
+                    );
+                  }
+
+                  const dateString = getDateString(day);
+                  const dayEMIs = getEMIsForDay(day);
+
+                  const isToday = dateString === todayString;
+
+                  const dateObject = new Date(
+                    selectedYear,
+                    selectedMonth,
+                    day
+                  );
+
+                  const todayObject = new Date(
+                    today.getFullYear(),
+                    today.getMonth(),
+                    today.getDate()
+                  );
+
+                  const isPast = dateObject < todayObject;
+
+                  let dayColor = "bg-slate-800/50";
+
+                  if (dayEMIs.length > 0) {
+                    if (isToday) {
+                      dayColor = "bg-yellow-500/10 border-yellow-500";
+                    } else if (isPast) {
+                      dayColor = "bg-slate-700/50 border-slate-500";
+                    } else {
+                      dayColor = "bg-blue-500/10 border-blue-500/50";
+                    }
+                  }
+
+                  return (
+                    <div
+                      key={day}
+                      className={`min-h-20 md:min-h-28
+                        rounded-lg border border-slate-800
+                        p-2 ${dayColor}`}
+                    >
+
+                      <div className="flex items-center justify-between">
+
+                        <span className="text-sm font-medium">
+                          {day}
+                        </span>
+
+                        {isToday && (
+                          <span className="text-[9px] text-yellow-400">
+                            TODAY
+                          </span>
+                        )}
+
+                      </div>
+
+                      {dayEMIs.length > 0 && (
+                        <div className="mt-2 space-y-1">
+
+                          {dayEMIs.slice(0, 2).map((emi) => {
+
+                            const eventColor = isToday
+                              ? "bg-yellow-500/20 text-yellow-300"
+                              : isPast
+                                ? "bg-slate-600/50 text-slate-300"
+                                : "bg-blue-500/20 text-blue-300";
+
+                            return (
+                              <div
+                                key={emi.id}
+                                title={`${emi.lender}: ${formatINR(emi.amount)}. Last payment: ${formatDate(emi.last_payment_date)}`}
+                                className={`rounded px-1 py-1
+                                  text-[9px] md:text-xs truncate
+                                  ${eventColor}`}
+                              >
+                                {emi.lender}
+                                <br />
+                                {formatINR(emi.amount)}
+                              </div>
+                            );
+                          })}
+
+                          {dayEMIs.length > 2 && (
+                            <p className="text-[10px] text-slate-400">
+                              +{dayEMIs.length - 2} more
+                            </p>
+                          )}
+
+                        </div>
+                      )}
+
+                    </div>
+                  );
+                })}
+
+              </div>
+
+              {/* EMPTY STATE */}
+
+              {estimatedEMIs.length === 0 && (
+                <div className="mt-6 rounded-lg bg-slate-800/50
+                                p-6 text-center">
+
+                  <CalendarDays
+                    size={30}
+                    className="mx-auto text-slate-500 mb-3"
+                  />
+
+                  <p className="font-medium">
+                    No estimated EMI dates available
+                  </p>
+
+                  <p className="text-sm text-slate-400 mt-2">
+                    Accounts need a reported EMI amount,
+                    monthly payment frequency and last payment
+                    date to appear in this calendar.
+                  </p>
+
+                </div>
+              )}
+
+            </div>
+
+            {/* SELECTED MONTH EMI DETAILS */}
+
+            <div className="bg-slate-900 border border-slate-800
+                            rounded-xl p-5">
+
+              <h3 className="font-semibold text-lg mb-4">
+                Estimated Debits – {monthName}
+              </h3>
+
+              {selectedMonthEMIs.length > 0 ? (
+
+                <div className="overflow-x-auto">
+
+                  <table className="w-full text-sm text-left">
+
+                    <thead className="bg-slate-800 text-slate-300">
+                      <tr>
+                        <th className="p-4">Lender</th>
+                        <th className="p-4">Account Type</th>
+                        <th className="p-4">Last Payment</th>
+                        <th className="p-4">Estimated Next EMI</th>
+                        <th className="p-4">Amount</th>
+                      </tr>
+                    </thead>
+
+                    <tbody>
+
+                      {selectedMonthEMIs.map((emi) => (
+
+                        <tr
+                          key={emi.id}
+                          className="border-t border-slate-800"
+                        >
+
+                          <td className="p-4">
+                            {emi.lender}
+                          </td>
+
+                          <td className="p-4">
+                            {emi.account_type}
+                          </td>
+
+                          <td className="p-4">
+                            {formatDate(emi.last_payment_date)}
+                          </td>
+
+                          <td className="p-4">
+                            {formatDate(emi.estimated_date)}
+                          </td>
+
+                          <td className="p-4 font-medium">
+                            {formatINR(emi.amount)}
+                          </td>
+
+                        </tr>
+
+                      ))}
+
+                    </tbody>
+
+                  </table>
+
+                </div>
+
+              ) : (
+                <p className="text-sm text-slate-400">
+                  No estimated EMI debits for this month.
+                </p>
+              )}
+
+            </div>
+
+          </section>
+        )}
+
+      </main>
+    </div>
+  );
+}
+
+export default AnalyticsPage;
