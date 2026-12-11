@@ -158,11 +158,8 @@ const bankEMIData = Object.values(
   // EMI SUMMARY
   // -----------------------------
 
-  const totalEMI = result.summary.total_active_emi;
 
-  const accountsWithEMI = activeAccounts.filter(
-    (account) => account.emi_amount !== null
-  );
+
 
   // -----------------------------
   // ESTIMATED EMI DATES
