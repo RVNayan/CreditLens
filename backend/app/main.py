@@ -17,7 +17,7 @@ origins = [
 app.add_middleware(
     CORSMiddleware,
     allow_origins = origins, #5173 is the frontend server, 8000 is backend
-    allow_credentials = True,
+    allow_credentials = False,
     allow_methods = ["*"],
     allow_headers=["*"]
 )
