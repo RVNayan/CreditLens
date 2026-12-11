@@ -3,6 +3,20 @@ import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 
 import {
+  ResponsiveContainer,
+  PieChart,
+  Pie,
+  Cell,
+  Tooltip,
+  Legend,
+  BarChart,
+  Bar,
+  XAxis,
+  YAxis,
+  CartesianGrid,
+} from "recharts";
+
+import {
   CalendarDays,
   ChevronDown,
   ChevronLeft,
@@ -93,6 +107,53 @@ function AnalyticsPage({ result }: Props) {
     );
   });
 
+
+  // Only include active accounts with a reported EMI
+  const emiAccounts = activeAccounts.filter(
+    (account) =>
+      account.emi_amount !== null &&
+      account.emi_amount > 0
+  );
+
+// Aggregate EMI amounts lender-wise
+const bankEMIData = Object.values(
+  emiAccounts.reduce<
+      Record<string, { bank: string; emi: number; accounts: typeof emiAccounts }>
+    >((groups, account) => {
+      const bank = account.lender.trim();
+
+      if (!groups[bank]) {
+        groups[bank] = {
+          bank,
+          emi: 0,
+          accounts: [],
+        };
+      }
+
+      groups[bank].emi += account.emi_amount!;
+      groups[bank].accounts.push(account);
+
+      return groups;
+    }, {})
+  ).sort((a, b) => b.emi - a.emi);
+
+  const chartColors = [
+    "#10b981",
+    "#3b82f6",
+    "#f59e0b",
+    "#a78bfa",
+    "#f472b6",
+    "#06b6d4",
+    "#f97316",
+    "#84cc16",
+  ];
+
+  // Selected bank for interactive chart filtering
+  const [selectedBank, setSelectedBank] = useState<string | null>(null);
+
+  const selectedBankData = bankEMIData.find(
+    (item) => item.bank === selectedBank
+  );
   // -----------------------------
   // EMI SUMMARY
   // -----------------------------
@@ -544,109 +605,344 @@ function AnalyticsPage({ result }: Props) {
 
         {/* EMI OBLIGATIONS SECTION */}
 
-        {activeSection === "obligations" && (
-          <section className="space-y-6">
+        
+{/* EMI OBLIGATIONS SECTION */}
 
-            <div>
-              <h3 className="text-lg font-semibold">
-                Current EMI Obligations
-              </h3>
+{activeSection === "obligations" && (
+  <section className="space-y-6">
 
-              <p className="text-sm text-slate-400">
-                Based on EMI amounts reported in active accounts
-              </p>
-            </div>
+    <div>
+      <h3 className="text-lg font-semibold">
+        Monthly EMI Obligations
+      </h3>
 
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+      <p className="text-sm text-slate-400 mt-1">
+        Distribution of reported EMI amounts across active lenders
+      </p>
+    </div>
 
-              <div className="bg-slate-900 border border-slate-800
-                              rounded-xl p-6">
-                <p className="text-sm text-slate-400">
-                  Total Active EMI
-                </p>
+    {/* SUMMARY CARDS */}
 
-                <h3 className="text-2xl font-bold mt-3">
-                  {formatINR(totalEMI)}
-                </h3>
-              </div>
+    <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
 
-              <div className="bg-slate-900 border border-slate-800
-                              rounded-xl p-6">
-                <p className="text-sm text-slate-400">
-                  Active Accounts
-                </p>
+      <div className="bg-slate-900 border border-slate-800 rounded-xl p-6">
+        <p className="text-sm text-slate-400">
+          Total Monthly EMI
+        </p>
 
-                <h3 className="text-2xl font-bold mt-3">
-                  {activeAccounts.length}
-                </h3>
-              </div>
+        <h3 className="text-2xl font-bold mt-3">
+          {formatINR(
+            emiAccounts.reduce(
+              (sum, account) => sum + (account.emi_amount ?? 0),
+              0
+            )
+          )}
+        </h3>
+      </div>
 
-              <div className="bg-slate-900 border border-slate-800
-                              rounded-xl p-6">
-                <p className="text-sm text-slate-400">
-                  Accounts with EMI Reported
-                </p>
+      <div className="bg-slate-900 border border-slate-800 rounded-xl p-6">
+        <p className="text-sm text-slate-400">
+          Active Lenders
+        </p>
 
-                <h3 className="text-2xl font-bold mt-3">
-                  {accountsWithEMI.length}
-                </h3>
-              </div>
+        <h3 className="text-2xl font-bold mt-3">
+          {bankEMIData.length}
+        </h3>
+      </div>
 
-            </div>
+      <div className="bg-slate-900 border border-slate-800 rounded-xl p-6">
+        <p className="text-sm text-slate-400">
+          Accounts with EMI Reported
+        </p>
 
-            <div className="bg-slate-900 border border-slate-800
-                            rounded-xl overflow-x-auto">
+        <h3 className="text-2xl font-bold mt-3">
+          {emiAccounts.length}
+        </h3>
+      </div>
 
-              <table className="w-full text-sm text-left">
+    </div>
 
-                <thead className="bg-slate-800 text-slate-300">
-                  <tr>
-                    <th className="p-4">Lender</th>
-                    <th className="p-4">Account Type</th>
-                    <th className="p-4">EMI Amount</th>
-                    <th className="p-4">Last Payment Date</th>
-                  </tr>
-                </thead>
+    {/* CHARTS */}
 
-                <tbody>
+    {bankEMIData.length > 0 ? (
+      <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
 
-                  {activeAccounts.map((account, index) => (
+        {/* BANK-WISE DONUT CHART */}
 
-                    <tr
-                      key={account.account_number ?? index}
-                      className="border-t border-slate-800"
-                    >
+        <div className="bg-slate-900 border border-slate-800 rounded-xl p-5">
 
-                      <td className="p-4">
-                        {account.lender}
-                      </td>
+          <div className="mb-4">
+            <h3 className="font-semibold">
+              Bank-wise EMI Distribution
+            </h3>
 
-                      <td className="p-4">
-                        {account.account_type}
-                      </td>
+            <p className="text-xs text-slate-400 mt-1">
+              Share of total reported monthly EMI
+            </p>
+          </div>
 
-                      <td className="p-4">
-                        {account.emi_amount === null
-                          ? "Not Reported"
-                          : formatINR(account.emi_amount)}
-                      </td>
+          <div className="h-80">
 
-                      <td className="p-4">
-                        {formatDate(account.last_payment_date)}
-                      </td>
+            <ResponsiveContainer width="100%" height="100%">
+              <PieChart>
 
-                    </tr>
+                <Pie
+                  data={bankEMIData}
+                  dataKey="emi"
+                  nameKey="bank"
+                  cx="50%"
+                  cy="50%"
+                  innerRadius={75}
+                  outerRadius={110}
+                  paddingAngle={3}
+                  onClick={(_, index) => {
+                  const bank = bankEMIData[index]?.bank;
 
+                  if (bank) {
+                    setSelectedBank(
+                      bank === selectedBank ? null : bank
+                    );
+                  }
+                }}
+                  style={{ cursor: "pointer", outline: "none" }}
+                >
+
+                  {bankEMIData.map((entry, index) => (
+                    <Cell
+                      key={entry.bank}
+                      fill={chartColors[index % chartColors.length]}
+                      opacity={
+                        selectedBank && selectedBank !== entry.bank
+                          ? 0.35
+                          : 1
+                      }
+                      stroke={
+                        selectedBank === entry.bank
+                          ? "#ffffff"
+                          : "none"
+                      }
+                      strokeWidth={2}
+                    />
                   ))}
 
-                </tbody>
+                </Pie>
 
-              </table>
+                <Tooltip
+                  formatter={(value) => formatINR(Number(value))}
+                  contentStyle={{
+                    backgroundColor: "#0f172a",
+                    border: "1px solid #334155",
+                    borderRadius: "8px",
+                    color: "#fff",
+                  }}
+                />
 
-            </div>
+                <Legend
+                  verticalAlign="bottom"
+                  wrapperStyle={{ fontSize: "12px" }}
+                />
 
-          </section>
-        )}
+              </PieChart>
+            </ResponsiveContainer>
+
+          </div>
+        </div>
+
+        {/* BANK-WISE BAR CHART */}
+
+        <div className="bg-slate-900 border border-slate-800 rounded-xl p-5">
+
+          <div className="mb-4">
+            <h3 className="font-semibold">
+              EMI Amount by Bank
+            </h3>
+
+            <p className="text-xs text-slate-400 mt-1">
+              Compare monthly EMI commitments across lenders
+            </p>
+          </div>
+
+          <div
+            className="w-full"
+            style={{
+              height: Math.max(320, bankEMIData.length * 65),
+            }}
+          >
+
+            <ResponsiveContainer width="100%" height="100%">
+              <BarChart
+                data={bankEMIData}
+                layout="vertical"
+                margin={{
+                  top: 5,
+                  right: 25,
+                  left: 15,
+                  bottom: 5,
+                }}
+              >
+
+                <CartesianGrid
+                  strokeDasharray="3 3"
+                  stroke="#334155"
+                  horizontal={false}
+                />
+
+                <XAxis
+                  type="number"
+                  stroke="#94a3b8"
+                  tickFormatter={(value) =>
+                    `₹${(Number(value) / 1000).toFixed(0)}k`
+                  }
+                  fontSize={11}
+                />
+
+                <YAxis
+                  type="category"
+                  dataKey="bank"
+                  stroke="#94a3b8"
+                  width={110}
+                  fontSize={11}
+                />
+
+                <Tooltip
+                  formatter={(value) => formatINR(Number(value))}
+                  contentStyle={{
+                    backgroundColor: "#0f172a",
+                    border: "1px solid #334155",
+                    borderRadius: "8px",
+                    color: "#fff",
+                  }}
+                />
+
+                <Bar
+                  dataKey="emi"
+                  name="Monthly EMI"
+                  radius={[0, 6, 6, 0]}
+                  barSize={28}
+                  onClick={(_, index) => {
+                  const bank = bankEMIData[index]?.bank;
+
+                  if (bank) {
+                    setSelectedBank(
+                      bank === selectedBank ? null : bank
+                    );
+                  }
+                }}
+                  style={{ cursor: "pointer" }}
+                >
+
+                  {bankEMIData.map((entry, index) => (
+                    <Cell
+                      key={entry.bank}
+                      fill={chartColors[index % chartColors.length]}
+                      opacity={
+                        selectedBank && selectedBank !== entry.bank
+                          ? 0.35
+                          : 1
+                      }
+                    />
+                  ))}
+
+                </Bar>
+
+              </BarChart>
+            </ResponsiveContainer>
+
+          </div>
+        </div>
+
+      </div>
+    ) : (
+      <div className="bg-slate-900 border border-slate-800 rounded-xl p-8 text-center">
+        <p className="text-slate-400">
+          No active accounts with reported EMI amounts were found.
+        </p>
+      </div>
+    )}
+
+    {/* INTERACTIVE BANK DETAILS */}
+
+    {selectedBankData && (
+      <div className="bg-slate-900 border border-emerald-700/50 rounded-xl p-5">
+
+        <div className="flex flex-wrap items-center justify-between gap-3 mb-5">
+
+          <div>
+            <h3 className="text-lg font-semibold">
+              {selectedBankData.bank}
+            </h3>
+
+            <p className="text-sm text-slate-400 mt-1">
+              {selectedBankData.accounts.length} account(s) contributing to this EMI
+            </p>
+          </div>
+
+          <button
+            onClick={() => setSelectedBank(null)}
+            className="text-sm text-emerald-400 hover:text-emerald-300"
+          >
+            Clear selection
+          </button>
+
+        </div>
+
+        <div className="text-sm mb-5">
+          Total monthly EMI:
+          <span className="font-semibold text-emerald-400 ml-2">
+            {formatINR(selectedBankData.emi)}
+          </span>
+        </div>
+
+        <div className="overflow-x-auto">
+          <table className="w-full text-sm text-left">
+
+            <thead className="bg-slate-800 text-slate-300">
+              <tr>
+                <th className="p-3">Account Type</th>
+                <th className="p-3">Account Number</th>
+                <th className="p-3">EMI Amount</th>
+                <th className="p-3">Status</th>
+              </tr>
+            </thead>
+
+            <tbody>
+              {selectedBankData.accounts.map((account, index) => (
+                <tr
+                  key={account.account_number ?? index}
+                  className="border-t border-slate-800"
+                >
+                  <td className="p-3">
+                    {account.account_type}
+                  </td>
+
+                  <td className="p-3">
+                    {account.account_number ?? "Not Available"}
+                  </td>
+
+                  <td className="p-3 font-medium">
+                    {formatINR(account.emi_amount ?? 0)}
+                  </td>
+
+                  <td className="p-3">
+                    {account.account_status}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+
+          </table>
+        </div>
+
+      </div>
+    )}
+
+    <p className="text-xs text-slate-500">
+      EMI values are based on the amounts reported in the credit report.
+      Accounts without a reported EMI and closed accounts are excluded.
+    </p>
+
+  </section>
+)}
 
         {/* EMI CALENDAR SECTION */}
 

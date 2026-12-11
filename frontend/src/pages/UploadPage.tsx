@@ -3,6 +3,9 @@ import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import type { AnalysisResult } from "../types/credit";
 
+const API_URL = import.meta.env.VITE_API_BASE_URL;
+
+
 interface Props {
   onAnalysisComplete: (data: AnalysisResult) => void;
 }
@@ -26,13 +29,10 @@ function UploadPage({ onAnalysisComplete }: Props) {
     formData.append("file", file);
 
     try {
-      const response = await fetch(
-        "http://localhost:8000/api/upload",
-        {
-          method: "POST",
-          body: formData,
-        }
-      );
+      const response = await fetch(`${API_URL}/api/upload`, {
+  method: "POST",
+  body: formData,
+});
 
       const data = await response.json();
 
