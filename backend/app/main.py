@@ -3,15 +3,15 @@ from fastapi.middleware.cors import CORSMiddleware
 from app.api.upload import router as upload_router
 
 app = FastAPI(
-    title ="Test",
-    description="NA",
-    version="0.0"
+    title ="CreditLens",
+    description="AI-powered credit report analysis",
+    version="b0.1"
 )
 
 origins = [
     "http://localhost:5173",
     "http://127.0.0.1:5173",
-    "https://creditlenz.netlify.app/", # Change this
+    "https://creditlenz.netlify.app", # Change this
 ]
 
 app.add_middleware(
