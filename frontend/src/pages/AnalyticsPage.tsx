@@ -138,14 +138,14 @@ const bankEMIData = Object.values(
   ).sort((a, b) => b.emi - a.emi);
 
   const chartColors = [
-    "#10b981",
-    "#3b82f6",
-    "#f59e0b",
-    "#a78bfa",
-    "#f472b6",
-    "#06b6d4",
-    "#f97316",
-    "#84cc16",
+    "#C6A66B",
+    "#8F7447",
+    "#E0C58E",
+    "#A69A82",
+    "#6E6048",
+    "#D5B77E",
+    "#7C7568",
+    "#B18B50",
   ];
 
   // Selected bank for interactive chart filtering
@@ -369,27 +369,27 @@ const bankEMIData = Object.values(
   // -----------------------------
 
   return (
-    <div className="min-h-screen bg-slate-950 text-white flex">
+    <div className="min-h-screen bg-[#090909] text-[#F2EBDD] flex">
 
       {/* SIDEBAR */}
 
       <aside
         className={`${
           sidebarOpen ? "w-64" : "w-20"
-        } shrink-0 bg-slate-900 border-r border-slate-800
+        } shrink-0 bg-[#141414] border-r border-[#302A20]
            transition-all duration-300 p-4 flex flex-col`}
       >
         <div className="flex items-center justify-between mb-10">
 
           {sidebarOpen && (
-            <h1 className="text-xl font-bold text-emerald-400">
+            <h1 className="text-xl font-bold tracking-wide text-[#C6A66B]">
               CreditLens
             </h1>
           )}
 
           <button
             onClick={() => setSidebarOpen(!sidebarOpen)}
-            className="p-2 rounded-lg hover:bg-slate-800"
+            className="p-2 rounded-lg hover:bg-[#211E18]"
             aria-label="Toggle sidebar"
           >
             <Menu size={20} />
@@ -399,7 +399,7 @@ const bankEMIData = Object.values(
 
         {sidebarOpen && (
           <p className="text-xs uppercase tracking-wider
-                        text-slate-500 mb-4">
+                        text-[#8E887D] mb-4">
             Analytics
           </p>
         )}
@@ -419,8 +419,8 @@ const bankEMIData = Object.values(
                   rounded-lg px-3 py-3 text-sm transition
                   ${
                     active
-                      ? "bg-emerald-600/15 text-emerald-400"
-                      : "text-slate-400 hover:bg-slate-800 hover:text-white"
+                      ? "bg-[#C6A66B]/10 text-[#C6A66B] border border-[#C6A66B]/25"
+                      : "text-[#A6A096] hover:bg-[#211E18] hover:text-[#F2EBDD]"
                   }`}
               >
                 <Icon size={20} />
@@ -439,7 +439,7 @@ const bankEMIData = Object.values(
             onClick={() => navigate("/")}
             className="w-full flex items-center gap-3
                        rounded-lg px-3 py-3 text-sm
-                       text-slate-400 hover:bg-slate-800"
+                       text-[#A6A096] hover:bg-[#211E18]"
           >
             <LayoutDashboard size={20} />
             {sidebarOpen && "Upload another report"}
@@ -453,7 +453,7 @@ const bankEMIData = Object.values(
       <main className="flex-1 min-w-0 p-5 md:p-8">
 
         <header className="mb-8">
-          <h2 className="text-2xl font-bold">
+          <h2 className="text-2xl font-semibold tracking-tight">
             {
               sectionItems.find(
                 (item) => item.id === activeSection
@@ -461,7 +461,7 @@ const bankEMIData = Object.values(
             }
           </h2>
 
-          <p className="text-sm text-slate-400 mt-1">
+          <p className="text-sm text-[#A6A096] mt-1">
             {result.filename} · {result.pages} pages
           </p>
         </header>
@@ -469,18 +469,18 @@ const bankEMIData = Object.values(
         {/* ACCOUNTS SECTION */}
 
         {activeSection === "accounts" && (
-          <section className="bg-slate-900 border
-                              border-slate-800 rounded-xl">
+          <section className="bg-[#141414] border
+                              border-[#302A20] rounded-xl">
 
             <div className="p-5 flex flex-wrap justify-between
                             items-center gap-3">
 
               <div>
-                <h3 className="font-semibold text-lg">
+                <h3 className="font-semibold text-lg tracking-tight">
                   Extracted Loan Accounts
                 </h3>
 
-                <p className="text-sm text-slate-400 mt-1">
+                <p className="text-sm text-[#A6A096] mt-1">
                   {accounts.length} accounts identified
                 </p>
               </div>
@@ -490,8 +490,8 @@ const bankEMIData = Object.values(
                 <button
                   onClick={downloadCSV}
                   className="flex items-center gap-2 px-4 py-2
-                             rounded-lg bg-emerald-600
-                             hover:bg-emerald-500 text-sm"
+                             rounded-lg bg-[#C6A66B] text-[#090909] font-semibold
+                             hover:bg-[#DFC28B] text-sm transition"
                 >
                   <Download size={16} />
                   Download CSV
@@ -502,8 +502,8 @@ const bankEMIData = Object.values(
                     setShowAllAccounts(!showAllAccounts)
                   }
                   className="flex items-center gap-2 px-4 py-2
-                             rounded-lg bg-slate-800
-                             hover:bg-slate-700 text-sm"
+                             rounded-lg bg-[#211E18]
+                             hover:bg-[#302A20] text-sm"
                 >
                   {showAllAccounts ? "Show Less" : "Show All"}
 
@@ -522,7 +522,7 @@ const bankEMIData = Object.values(
 
               <table className="w-full text-sm text-left">
 
-                <thead className="bg-slate-800 text-slate-300">
+                <thead className="bg-[#211E18] text-[#C6A66B] uppercase tracking-wider text-xs">
                   <tr>
                     <th className="p-4">Lender</th>
                     <th className="p-4">Account Type</th>
@@ -544,8 +544,8 @@ const bankEMIData = Object.values(
 
                       <tr
                         key={account.account_number ?? index}
-                        className="border-t border-slate-800
-                                   hover:bg-slate-800/50"
+                        className="border-t border-[#302A20]
+                                   hover:bg-[#1B1A17]"
                       >
 
                         <td className="p-4 font-medium">
@@ -584,7 +584,7 @@ const bankEMIData = Object.values(
               </table>
 
               {accounts.length === 0 && (
-                <p className="p-6 text-slate-400">
+                <p className="p-6 text-[#A6A096]">
                   No accounts were extracted.
                 </p>
               )}
@@ -592,7 +592,7 @@ const bankEMIData = Object.values(
             </div>
 
             {!showAllAccounts && accounts.length > 3 && (
-              <p className="p-4 text-xs text-slate-500">
+              <p className="p-4 text-xs text-[#8E887D]">
                 Showing 3 of {accounts.length} accounts.
               </p>
             )}
@@ -609,11 +609,11 @@ const bankEMIData = Object.values(
   <section className="space-y-6">
 
     <div>
-      <h3 className="text-lg font-semibold">
+      <h3 className="text-lg font-semibold tracking-tight">
         Monthly EMI Obligations
       </h3>
 
-      <p className="text-sm text-slate-400 mt-1">
+      <p className="text-sm text-[#A6A096] mt-1">
         Distribution of reported EMI amounts across active lenders
       </p>
     </div>
@@ -622,12 +622,12 @@ const bankEMIData = Object.values(
 
     <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
 
-      <div className="bg-slate-900 border border-slate-800 rounded-xl p-6">
-        <p className="text-sm text-slate-400">
+      <div className="bg-[#141414] border border-[#302A20] rounded-xl p-6">
+        <p className="text-sm text-[#A6A096]">
           Total Monthly EMI
         </p>
 
-        <h3 className="text-2xl font-bold mt-3">
+        <h3 className="text-2xl font-semibold tabular-nums text-[#C6A66B] mt-3">
           {formatINR(
             emiAccounts.reduce(
               (sum, account) => sum + (account.emi_amount ?? 0),
@@ -637,22 +637,22 @@ const bankEMIData = Object.values(
         </h3>
       </div>
 
-      <div className="bg-slate-900 border border-slate-800 rounded-xl p-6">
-        <p className="text-sm text-slate-400">
+      <div className="bg-[#141414] border border-[#302A20] rounded-xl p-6">
+        <p className="text-sm text-[#A6A096]">
           Active Lenders
         </p>
 
-        <h3 className="text-2xl font-bold mt-3">
+        <h3 className="text-2xl font-semibold tabular-nums text-[#C6A66B] mt-3">
           {bankEMIData.length}
         </h3>
       </div>
 
-      <div className="bg-slate-900 border border-slate-800 rounded-xl p-6">
-        <p className="text-sm text-slate-400">
+      <div className="bg-[#141414] border border-[#302A20] rounded-xl p-6">
+        <p className="text-sm text-[#A6A096]">
           Accounts with EMI Reported
         </p>
 
-        <h3 className="text-2xl font-bold mt-3">
+        <h3 className="text-2xl font-semibold tabular-nums text-[#C6A66B] mt-3">
           {emiAccounts.length}
         </h3>
       </div>
@@ -666,14 +666,14 @@ const bankEMIData = Object.values(
 
         {/* BANK-WISE DONUT CHART */}
 
-        <div className="bg-slate-900 border border-slate-800 rounded-xl p-5">
+        <div className="bg-[#141414] border border-[#302A20] rounded-xl p-5">
 
           <div className="mb-4">
             <h3 className="font-semibold">
               Bank-wise EMI Distribution
             </h3>
 
-            <p className="text-xs text-slate-400 mt-1">
+            <p className="text-xs text-[#A6A096] mt-1">
               Share of total reported monthly EMI
             </p>
           </div>
@@ -727,10 +727,10 @@ const bankEMIData = Object.values(
                 <Tooltip
                   formatter={(value) => formatINR(Number(value))}
                   contentStyle={{
-                    backgroundColor: "#0f172a",
-                    border: "1px solid #334155",
+                    backgroundColor: "#141414",
+                    border: "1px solid #6C5936",
                     borderRadius: "8px",
-                    color: "#fff",
+                    color: "#F2EBDD",
                   }}
                 />
 
@@ -747,14 +747,14 @@ const bankEMIData = Object.values(
 
         {/* BANK-WISE BAR CHART */}
 
-        <div className="bg-slate-900 border border-slate-800 rounded-xl p-5">
+        <div className="bg-[#141414] border border-[#302A20] rounded-xl p-5">
 
           <div className="mb-4">
             <h3 className="font-semibold">
               EMI Amount by Bank
             </h3>
 
-            <p className="text-xs text-slate-400 mt-1">
+            <p className="text-xs text-[#A6A096] mt-1">
               Compare monthly EMI commitments across lenders
             </p>
           </div>
@@ -780,13 +780,13 @@ const bankEMIData = Object.values(
 
                 <CartesianGrid
                   strokeDasharray="3 3"
-                  stroke="#334155"
+                  stroke="#393329"
                   horizontal={false}
                 />
 
                 <XAxis
                   type="number"
-                  stroke="#94a3b8"
+                  stroke="#A6A096"
                   tickFormatter={(value) =>
                     `₹${(Number(value) / 1000).toFixed(0)}k`
                   }
@@ -796,7 +796,7 @@ const bankEMIData = Object.values(
                 <YAxis
                   type="category"
                   dataKey="bank"
-                  stroke="#94a3b8"
+                  stroke="#A6A096"
                   width={110}
                   fontSize={11}
                 />
@@ -804,10 +804,10 @@ const bankEMIData = Object.values(
                 <Tooltip
                   formatter={(value) => formatINR(Number(value))}
                   contentStyle={{
-                    backgroundColor: "#0f172a",
-                    border: "1px solid #334155",
+                    backgroundColor: "#141414",
+                    border: "1px solid #6C5936",
                     borderRadius: "8px",
-                    color: "#fff",
+                    color: "#F2EBDD",
                   }}
                 />
 
@@ -850,8 +850,8 @@ const bankEMIData = Object.values(
 
       </div>
     ) : (
-      <div className="bg-slate-900 border border-slate-800 rounded-xl p-8 text-center">
-        <p className="text-slate-400">
+      <div className="bg-[#141414] border border-[#302A20] rounded-xl p-8 text-center">
+        <p className="text-[#A6A096]">
           No active accounts with reported EMI amounts were found.
         </p>
       </div>
@@ -860,23 +860,23 @@ const bankEMIData = Object.values(
     {/* INTERACTIVE BANK DETAILS */}
 
     {selectedBankData && (
-      <div className="bg-slate-900 border border-emerald-700/50 rounded-xl p-5">
+      <div className="bg-[#141414] border border-[#C6A66B]/40 rounded-xl p-5">
 
         <div className="flex flex-wrap items-center justify-between gap-3 mb-5">
 
           <div>
-            <h3 className="text-lg font-semibold">
+            <h3 className="text-lg font-semibold tracking-tight">
               {selectedBankData.bank}
             </h3>
 
-            <p className="text-sm text-slate-400 mt-1">
+            <p className="text-sm text-[#A6A096] mt-1">
               {selectedBankData.accounts.length} account(s) contributing to this EMI
             </p>
           </div>
 
           <button
             onClick={() => setSelectedBank(null)}
-            className="text-sm text-emerald-400 hover:text-emerald-300"
+            className="text-sm text-[#C6A66B] hover:text-[#DFC28B]"
           >
             Clear selection
           </button>
@@ -885,7 +885,7 @@ const bankEMIData = Object.values(
 
         <div className="text-sm mb-5">
           Total monthly EMI:
-          <span className="font-semibold text-emerald-400 ml-2">
+          <span className="font-semibold text-[#C6A66B] ml-2">
             {formatINR(selectedBankData.emi)}
           </span>
         </div>
@@ -893,7 +893,7 @@ const bankEMIData = Object.values(
         <div className="overflow-x-auto">
           <table className="w-full text-sm text-left">
 
-            <thead className="bg-slate-800 text-slate-300">
+            <thead className="bg-[#211E18] text-[#C6A66B] uppercase tracking-wider text-xs">
               <tr>
                 <th className="p-3">Account Type</th>
                 <th className="p-3">Account Number</th>
@@ -906,7 +906,7 @@ const bankEMIData = Object.values(
               {selectedBankData.accounts.map((account, index) => (
                 <tr
                   key={account.account_number ?? index}
-                  className="border-t border-slate-800"
+                  className="border-t border-[#302A20] hover:bg-[#C6A66B]/5 transition-colors"
                 >
                   <td className="p-3">
                     {account.account_type}
@@ -933,7 +933,7 @@ const bankEMIData = Object.values(
       </div>
     )}
 
-    <p className="text-xs text-slate-500">
+    <p className="text-xs text-[#8E887D]">
       EMI values are based on the amounts reported in the credit report.
       Accounts without a reported EMI and closed accounts are excluded.
     </p>
@@ -946,7 +946,7 @@ const bankEMIData = Object.values(
         {activeSection === "calendar" && (
           <section className="space-y-6">
 
-            <div className="bg-slate-900 border border-slate-800
+            <div className="bg-[#141414] border border-[#302A20]
                             rounded-xl p-5 md:p-7">
 
               {/* CALENDAR HEADER */}
@@ -955,11 +955,11 @@ const bankEMIData = Object.values(
                               justify-between gap-3 mb-6">
 
                 <div>
-                  <h3 className="text-lg font-semibold">
+                  <h3 className="text-lg font-semibold tracking-tight">
                     Estimated EMI Debit Calendar
                   </h3>
 
-                  <p className="text-sm text-slate-400 mt-1">
+                  <p className="text-sm text-[#A6A096] mt-1">
                     {monthName}
                   </p>
                 </div>
@@ -968,8 +968,8 @@ const bankEMIData = Object.values(
 
                   <button
                     onClick={() => changeMonth(-1)}
-                    className="p-2 rounded-lg bg-slate-800
-                               hover:bg-slate-700"
+                    className="p-2 rounded-lg bg-[#211E18]
+                               hover:bg-[#302A20]"
                     aria-label="Previous month"
                   >
                     <ChevronLeft size={18} />
@@ -980,7 +980,7 @@ const bankEMIData = Object.values(
                       setSelectedMonth(today.getMonth());
                       setSelectedYear(today.getFullYear());
                     }}
-                    className="px-3 py-2 rounded-lg bg-slate-800
+                    className="px-3 py-2 rounded-lg bg-[#211E18]
                                text-sm"
                   >
                     Today
@@ -988,8 +988,8 @@ const bankEMIData = Object.values(
 
                   <button
                     onClick={() => changeMonth(1)}
-                    className="p-2 rounded-lg bg-slate-800
-                               hover:bg-slate-700"
+                    className="p-2 rounded-lg bg-[#211E18]
+                               hover:bg-[#302A20]"
                     aria-label="Next month"
                   >
                     <ChevronRight size={18} />
@@ -1001,8 +1001,8 @@ const bankEMIData = Object.values(
 
               {/* ESTIMATE NOTICE */}
 
-              <div className="rounded-lg bg-slate-800/70 p-4 mb-6">
-                <p className="text-sm text-slate-300">
+              <div className="rounded-lg bg-[#211E18] p-4 mb-6">
+                <p className="text-sm text-[#D7D0C2]">
                   Estimated dates are calculated by adding one
                   month to the last reported payment date.
                   Actual debit dates may differ.
@@ -1013,8 +1013,8 @@ const bankEMIData = Object.values(
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-6">
 
-                <div className="bg-slate-800/60 rounded-lg p-4">
-                  <p className="text-sm text-slate-400">
+                <div className="bg-[#1C1A16] rounded-lg p-4">
+                  <p className="text-sm text-[#A6A096]">
                     Estimated EMI Amount
                   </p>
 
@@ -1023,8 +1023,8 @@ const bankEMIData = Object.values(
                   </p>
                 </div>
 
-                <div className="bg-slate-800/60 rounded-lg p-4">
-                  <p className="text-sm text-slate-400">
+                <div className="bg-[#1C1A16] rounded-lg p-4">
+                  <p className="text-sm text-[#A6A096]">
                     Estimated Debit Events
                   </p>
 
@@ -1040,22 +1040,22 @@ const bankEMIData = Object.values(
               <div className="flex flex-wrap gap-5 mb-6 text-sm">
 
                 <div className="flex items-center gap-2">
-                  <span className="w-3 h-3 rounded-full bg-blue-500" />
-                  <span className="text-slate-300">
+                  <span className="w-3 h-3 rounded-full bg-[#C6A66B]" />
+                  <span className="text-[#D7D0C2]">
                     Upcoming estimate
                   </span>
                 </div>
 
                 <div className="flex items-center gap-2">
-                  <span className="w-3 h-3 rounded-full bg-yellow-400" />
-                  <span className="text-slate-300">
+                  <span className="w-3 h-3 rounded-full bg-[#E0C58E]" />
+                  <span className="text-[#D7D0C2]">
                     Estimated date is today
                   </span>
                 </div>
 
                 <div className="flex items-center gap-2">
-                  <span className="w-3 h-3 rounded-full bg-slate-500" />
-                  <span className="text-slate-300">
+                  <span className="w-3 h-3 rounded-full bg-[#716B61]" />
+                  <span className="text-[#D7D0C2]">
                     Date passed — verify payment
                   </span>
                 </div>
@@ -1071,7 +1071,7 @@ const bankEMIData = Object.values(
                     <div
                       key={day}
                       className="text-center text-xs
-                                 text-slate-500 py-2"
+                                 text-[#8E887D] py-2"
                     >
                       {day}
                     </div>
@@ -1113,15 +1113,15 @@ const bankEMIData = Object.values(
 
                   const isPast = dateObject < todayObject;
 
-                  let dayColor = "bg-slate-800/50";
+                  let dayColor = "bg-[#1B1A17]";
 
                   if (dayEMIs.length > 0) {
                     if (isToday) {
-                      dayColor = "bg-yellow-500/10 border-yellow-500";
+                      dayColor = "bg-[#E0C58E]/10 border-[#E0C58E]";
                     } else if (isPast) {
-                      dayColor = "bg-slate-700/50 border-slate-500";
+                      dayColor = "bg-[#292722] border-[#716B61]";
                     } else {
-                      dayColor = "bg-blue-500/10 border-blue-500/50";
+                      dayColor = "bg-[#C6A66B]/10 border-[#C6A66B]/60";
                     }
                   }
 
@@ -1129,7 +1129,7 @@ const bankEMIData = Object.values(
                     <div
                       key={day}
                       className={`min-h-20 md:min-h-28
-                        rounded-lg border border-slate-800
+                        rounded-lg border border-[#302A20]
                         p-2 ${dayColor}`}
                     >
 
@@ -1140,7 +1140,7 @@ const bankEMIData = Object.values(
                         </span>
 
                         {isToday && (
-                          <span className="text-[9px] text-yellow-400">
+                          <span className="text-[9px] text-[#E0C58E]">
                             TODAY
                           </span>
                         )}
@@ -1153,10 +1153,10 @@ const bankEMIData = Object.values(
                           {dayEMIs.slice(0, 2).map((emi) => {
 
                             const eventColor = isToday
-                              ? "bg-yellow-500/20 text-yellow-300"
+                              ? "bg-[#E0C58E]/15 text-[#E0C58E]"
                               : isPast
-                                ? "bg-slate-600/50 text-slate-300"
-                                : "bg-blue-500/20 text-blue-300";
+                                ? "bg-[#39362F] text-[#D7D0C2]"
+                                : "bg-[#C6A66B]/15 text-[#E0C58E]";
 
                             return (
                               <div
@@ -1174,7 +1174,7 @@ const bankEMIData = Object.values(
                           })}
 
                           {dayEMIs.length > 2 && (
-                            <p className="text-[10px] text-slate-400">
+                            <p className="text-[10px] text-[#A6A096]">
                               +{dayEMIs.length - 2} more
                             </p>
                           )}
@@ -1191,19 +1191,19 @@ const bankEMIData = Object.values(
               {/* EMPTY STATE */}
 
               {estimatedEMIs.length === 0 && (
-                <div className="mt-6 rounded-lg bg-slate-800/50
+                <div className="mt-6 rounded-lg bg-[#1B1A17]
                                 p-6 text-center">
 
                   <CalendarDays
                     size={30}
-                    className="mx-auto text-slate-500 mb-3"
+                    className="mx-auto text-[#8E887D] mb-3"
                   />
 
                   <p className="font-medium">
                     No estimated EMI dates available
                   </p>
 
-                  <p className="text-sm text-slate-400 mt-2">
+                  <p className="text-sm text-[#A6A096] mt-2">
                     Accounts need a reported EMI amount,
                     monthly payment frequency and last payment
                     date to appear in this calendar.
@@ -1216,10 +1216,10 @@ const bankEMIData = Object.values(
 
             {/* SELECTED MONTH EMI DETAILS */}
 
-            <div className="bg-slate-900 border border-slate-800
+            <div className="bg-[#141414] border border-[#302A20]
                             rounded-xl p-5">
 
-              <h3 className="font-semibold text-lg mb-4">
+              <h3 className="font-semibold text-lg tracking-tight mb-4">
                 Estimated Debits – {monthName}
               </h3>
 
@@ -1229,7 +1229,7 @@ const bankEMIData = Object.values(
 
                   <table className="w-full text-sm text-left">
 
-                    <thead className="bg-slate-800 text-slate-300">
+                    <thead className="bg-[#211E18] text-[#C6A66B] uppercase tracking-wider text-xs">
                       <tr>
                         <th className="p-4">Lender</th>
                         <th className="p-4">Account Type</th>
@@ -1245,7 +1245,7 @@ const bankEMIData = Object.values(
 
                         <tr
                           key={emi.id}
-                          className="border-t border-slate-800"
+                          className="border-t border-[#302A20] hover:bg-[#C6A66B]/5 transition-colors"
                         >
 
                           <td className="p-4">
@@ -1279,7 +1279,7 @@ const bankEMIData = Object.values(
                 </div>
 
               ) : (
-                <p className="text-sm text-slate-400">
+                <p className="text-sm text-[#A6A096]">
                   No estimated EMI debits for this month.
                 </p>
               )}

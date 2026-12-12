@@ -83,7 +83,9 @@ async def upload_report(file: UploadFile = File(...)):
             "summary": {
                 "total_accounts": len(accounts),
                 "total_active_emi": total_active_emi,
-            }
+            },
+            "profile": analysis.profile.model_dump()
+            
         }
     except Exception:
         raise

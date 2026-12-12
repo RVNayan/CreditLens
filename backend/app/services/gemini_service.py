@@ -31,10 +31,24 @@ def analyse_credit_report(extracted_text: str):
 
 You are an expert financial document extraction system specialising in Indian CIBIL credit reports.
 
-Analyse the supplied credit report text and extract all loan and credit account information.
+Analyse the supplied credit report text and extract all loan and credit account information
 
-For EVERY account, extract the following fields:
 
+Extract the following information from the credit report:
+
+A. consumer_name:
+   Name of the person whose credit report is being analysed.
+
+B. bureau:
+   Credit bureau that generated the credit score/report.
+   Examples: TransUnion CIBIL, Experian, Equifax, CRIF High Mark.
+
+C. Report Date:
+   The Date where the report was generated.
+   
+D. credit_score:
+   Extract the numeric credit score exactly as reported.
+   
 1. lender
 2. account_number
 3. account_type
@@ -112,7 +126,16 @@ class LoanAccount(BaseModel):
 
     source_pages: list[int] = Field(default_factory=list)
 
+
+class CreditProfile(BaseModel):
+    consumer_name: Optional[str] = None
+    bureau: Optional[str] = None
+    date_gen: Optional[str] = None
+    credit_score: Optional[int] = None
+    
 class CreditReportAnalysis(BaseModel):
+    profile: CreditProfile
+
     accounts: list[LoanAccount] = Field(default_factory=list)
 
     

@@ -19,6 +19,13 @@ export interface LoanAccount {
   source_pages: number[];
 }
 
+export interface CreditProfile {
+  consumer_name: string | null;
+  bureau: string | null;
+  date_gen: string | null;
+  credit_score: number | null;
+}
+
 export interface AnalysisResult {
   filename: string;
   pages: number;
@@ -27,4 +34,5 @@ export interface AnalysisResult {
     total_accounts: number;
     total_active_emi: number;
   };
+  profile: CreditProfile;
 }
