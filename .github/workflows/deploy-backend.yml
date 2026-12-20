@@ -1,5 +1,8 @@
 
 name: Build and Publish CreditLens Backend
+env:
+  REGISTRY: ghcr.io
+  IMAGE_NAME: rvnayan/creditlens-backend
 
 on:
   push:
@@ -33,7 +36,7 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Build and push image
+      - name: Build and push Docker image
         uses: docker/build-push-action@v6
         with:
           context: ./backend
@@ -41,5 +44,5 @@ jobs:
           push: true
           platforms: linux/amd64
           tags: |
-            ghcr.io/${{ github.repository_owner }}/creditlens-backend:latest
-            ghcr.io/${{ github.repository_owner }}/creditlens-backend:${{ github.sha }}
+            ghcr.io/${{ env.IMAGE_NAME }}:latest
+            ghcr.io/${{ env.IMAGE_NAME }}:${{ github.sha }}
