@@ -1,95 +1,64 @@
 
 from fastapi import APIRouter, UploadFile, File, HTTPException
 from starlette.concurrency import run_in_threadpool
-from app.services.gemini_service import analyse_credit_report
 
-import pymupdf
+from app.services.gemini_service import analyse_credit_report
+from app.services.extractor import extract_file_text
+
+from pathlib import Path
 
 router = APIRouter()
 
 
-def extract_pdf_text(contents: bytes):
-    """
-    Extract native PDF text first.
-    If a page has no extractable text, use Tesseract OCR.
-    """
-
-    document = pymupdf.open(
-        stream=contents,
-        filetype="pdf"
-    )
-
-    pages = []
-
-    try:
-        for page_number, page in enumerate(document, start=1):
-
-            # Step 1: Normal text extraction
-            text = page.get_text("text").strip()
-
-            # Step 2: OCR only if native text is unavailable
-            if not text:
-                text_page = page.get_textpage_ocr(
-                    language="eng",
-                    dpi=200,
-                    full=True
-                )
-
-                text = page.get_text(
-                    "text",
-                    textpage=text_page
-                ).strip()
-
-            pages.append({
-                "page": page_number,
-                "text": text
-            })
-
-    finally:
-        page_count = len(document)
-        document.close()
-
-    # Preserve page numbers for Gemini
-    extracted_text = "\n\n".join(
-        f"PAGE {page['page']}:\n{page['text']}"
-        for page in pages
-        if page["text"]
-    )
-
-    return extracted_text, page_count
+SUPPORTED_EXTENSIONS = {
+    ".pdf",
+    ".png",
+    ".jpg",
+    ".jpeg",
+    ".tif",
+    ".tiff",
+    ".bmp",
+    ".webp",
+    ".gif",
+}
 
 
 @router.post("/upload")
 async def upload_report(file: UploadFile = File(...)):
 
-    if file.content_type != "application/pdf":
+    filename = file.filename or "uploaded_file"
+    extension = Path(filename).suffix.lower()
+
+    # Validate file extension
+    if extension not in SUPPORTED_EXTENSIONS:
         raise HTTPException(
-            status_code=400,
-            detail="Only PDF files are supported"
+            status_code=415,
+            detail="Unsupported file format"
         )
 
     contents = await file.read()
 
-    if not contents.startswith(b"%PDF-"):
+    if not contents:
         raise HTTPException(
             status_code=400,
-            detail="Invalid PDF File"
+            detail="Uploaded file is empty"
         )
 
     try:
-        # PDF extraction and OCR
+        # PDF or image extraction
         extracted_text, page_count = await run_in_threadpool(
-            extract_pdf_text,
-            contents
+            extract_file_text,
+            contents,
+            filename
         )
 
         if not extracted_text.strip():
             raise HTTPException(
                 status_code=422,
-                detail="No readable text found in PDF, even after OCR"
+                detail="No readable text found in the uploaded file"
             )
 
-        # Existing Gemini extraction
+        # Existing Gemini analysis
         analysis = await run_in_threadpool(
             analyse_credit_report,
             extracted_text
@@ -116,7 +85,7 @@ async def upload_report(file: UploadFile = File(...)):
         )
 
         return {
-            "filename": file.filename,
+            "filename": filename,
             "pages": page_count,
             "accounts": accounts,
             "summary": {
@@ -128,6 +97,12 @@ async def upload_report(file: UploadFile = File(...)):
 
     except HTTPException:
         raise
+
+    except ValueError as e:
+        raise HTTPException(
+            status_code=400,
+            detail=str(e)
+        )
 
     except Exception as e:
         print(f"Report Processing Error: {e}")

@@ -165,34 +165,49 @@ const bankEMIData = Object.values(
   // ESTIMATED EMI DATES
   // -----------------------------
 
-  const estimatedEMIs = activeAccounts.flatMap(
+// -----------------------------
+// EMI CALENDAR EVENTS
+// -----------------------------
+
+  const emiCalendarEvents = activeAccounts.flatMap(
     (account, index) => {
       const isMonthly =
-        account.payment_frequency?.trim().toLowerCase() ===
-        "monthly";
+        account.payment_frequency?.trim().toLowerCase() === "monthly";
 
       if (
         !isMonthly ||
         account.emi_amount === null ||
+        account.emi_amount <= 0 ||
         !account.last_payment_date
       ) {
         return [];
       }
 
-      const nextDate = addOneMonth(
-        account.last_payment_date
-      );
-
-      if (!nextDate) return [];
-
-      return [{
-        id: account.account_number ?? `${account.lender}-${index}`,
+      const base = {
         lender: account.lender,
         account_type: account.account_type,
         amount: account.emi_amount,
         last_payment_date: account.last_payment_date,
-        estimated_date: nextDate,
-      }];
+      };
+
+      const nextDate = addOneMonth(account.last_payment_date);
+
+      return [
+        {
+          id: `${account.account_number ?? `${account.lender}-${index}`}-paid`,
+          ...base,
+          event_date: account.last_payment_date,
+          event_type: "paid" as const,
+        },
+        ...(nextDate
+          ? [{
+              id: `${account.account_number ?? `${account.lender}-${index}`}-estimated`,
+              ...base,
+              event_date: nextDate,
+              event_type: "estimated" as const,
+            }]
+          : []),
+      ];
     }
   );
 
@@ -306,8 +321,8 @@ const bankEMIData = Object.values(
   const getEMIsForDay = (day: number) => {
     const dateString = getDateString(day);
 
-    return estimatedEMIs.filter(
-      (emi) => emi.estimated_date === dateString
+    return emiCalendarEvents.filter(
+      (emi) => emi.event_date === dateString
     );
   };
 
@@ -330,9 +345,9 @@ const bankEMIData = Object.values(
     year: "numeric",
   });
 
-  const selectedMonthEMIs = estimatedEMIs.filter(
-    (emi) =>
-      emi.estimated_date.startsWith(
+  const selectedMonthEMIs = emiCalendarEvents.filter(
+  (emi) =>
+      emi.event_date.startsWith(
         `${selectedYear}-${String(selectedMonth + 1).padStart(2, "0")}`
       )
   );
@@ -340,6 +355,14 @@ const bankEMIData = Object.values(
   const monthTotal = selectedMonthEMIs.reduce(
     (sum, emi) => sum + emi.amount,
     0
+  );
+
+  const paidEvents = selectedMonthEMIs.filter(
+    (emi) => emi.event_type === "paid"
+  );
+
+  const estimatedEvents = selectedMonthEMIs.filter(
+    (emi) => emi.event_type === "estimated"
   );
 
   // -----------------------------
@@ -1011,56 +1034,51 @@ const bankEMIData = Object.values(
 
               {/* MONTH SUMMARY */}
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-6">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-6">
 
-                <div className="bg-[#1C1A16] rounded-lg p-4">
-                  <p className="text-sm text-[#A6A096]">
-                    Estimated EMI Amount
-                  </p>
-
-                  <p className="text-xl font-semibold mt-2">
-                    {formatINR(monthTotal)}
-                  </p>
-                </div>
-
-                <div className="bg-[#1C1A16] rounded-lg p-4">
-                  <p className="text-sm text-[#A6A096]">
-                    Estimated Debit Events
-                  </p>
-
-                  <p className="text-xl font-semibold mt-2">
-                    {selectedMonthEMIs.length}
-                  </p>
-                </div>
-
+              <div className="bg-[#1C1A16] rounded-lg p-4">
+                <p className="text-sm text-[#A6A096]">Reported Payments</p>
+                <p className="text-xl font-semibold mt-2">
+                  {paidEvents.length}
+                </p>
               </div>
+
+              <div className="bg-[#1C1A16] rounded-lg p-4">
+                <p className="text-sm text-[#A6A096]">Estimated EMI Events</p>
+                <p className="text-xl font-semibold mt-2">
+                  {estimatedEvents.length}
+                </p>
+              </div>
+
+              <div className="bg-[#1C1A16] rounded-lg p-4">
+                <p className="text-sm text-[#A6A096]">Combined EMI Amount</p>
+                <p className="text-xl font-semibold mt-2">
+                  {formatINR(monthTotal)}
+                </p>
+              </div>
+
+            </div>
 
               {/* LEGEND */}
 
               <div className="flex flex-wrap gap-5 mb-6 text-sm">
 
-                <div className="flex items-center gap-2">
-                  <span className="w-3 h-3 rounded-full bg-[#C6A66B]" />
-                  <span className="text-[#D7D0C2]">
-                    Upcoming estimate
-                  </span>
-                </div>
-
-                <div className="flex items-center gap-2">
-                  <span className="w-3 h-3 rounded-full bg-[#E0C58E]" />
-                  <span className="text-[#D7D0C2]">
-                    Estimated date is today
-                  </span>
-                </div>
-
-                <div className="flex items-center gap-2">
-                  <span className="w-3 h-3 rounded-full bg-[#716B61]" />
-                  <span className="text-[#D7D0C2]">
-                    Date passed — verify payment
-                  </span>
-                </div>
-
+              <div className="flex items-center gap-2">
+                <span className="w-3 h-3 rounded-full bg-[#6E9B75]" />
+                <span className="text-[#D7D0C2]">Last reported payment</span>
               </div>
+
+              <div className="flex items-center gap-2">
+                <span className="w-3 h-3 rounded-full bg-[#C6A66B]" />
+                <span className="text-[#D7D0C2]">Upcoming EMI estimate</span>
+              </div>
+
+              <div className="flex items-center gap-2">
+                <span className="w-3 h-3 rounded-full bg-[#E0C58E]" />
+                <span className="text-[#D7D0C2]">Today</span>
+              </div>
+
+            </div>
 
               {/* WEEKDAY HEADERS */}
 
@@ -1115,15 +1133,26 @@ const bankEMIData = Object.values(
 
                   let dayColor = "bg-[#1B1A17]";
 
+                  const hasPaid = dayEMIs.some(
+                    (emi) => emi.event_type === "paid"
+                  );
+
+                  const hasEstimated = dayEMIs.some(
+                    (emi) => emi.event_type === "estimated"
+                  );
+
                   if (dayEMIs.length > 0) {
                     if (isToday) {
                       dayColor = "bg-[#E0C58E]/10 border-[#E0C58E]";
-                    } else if (isPast) {
-                      dayColor = "bg-[#292722] border-[#716B61]";
-                    } else {
+                    } else if (hasPaid && hasEstimated) {
+                      dayColor = "bg-[#292722] border-[#8F7447]";
+                    } else if (hasPaid) {
+                      dayColor = "bg-[#6E9B75]/10 border-[#6E9B75]/60";
+                    } else if (hasEstimated) {
                       dayColor = "bg-[#C6A66B]/10 border-[#C6A66B]/60";
                     }
                   }
+                  
 
                   return (
                     <div
@@ -1152,24 +1181,25 @@ const bankEMIData = Object.values(
 
                           {dayEMIs.slice(0, 2).map((emi) => {
 
-                            const eventColor = isToday
-                              ? "bg-[#E0C58E]/15 text-[#E0C58E]"
-                              : isPast
-                                ? "bg-[#39362F] text-[#D7D0C2]"
+                            const eventColor =
+                              emi.event_type === "paid"
+                                ? "bg-[#6E9B75]/15 text-[#8FC99A]"
                                 : "bg-[#C6A66B]/15 text-[#E0C58E]";
 
                             return (
                               <div
-                                key={emi.id}
-                                title={`${emi.lender}: ${formatINR(emi.amount)}. Last payment: ${formatDate(emi.last_payment_date)}`}
-                                className={`rounded px-1 py-1
-                                  text-[9px] md:text-xs truncate
-                                  ${eventColor}`}
-                              >
-                                {emi.lender}
-                                <br />
-                                {formatINR(emi.amount)}
-                              </div>
+                              key={emi.id}
+                              title={`${emi.lender}: ${formatINR(emi.amount)} - ${
+                                emi.event_type === "paid"
+                                  ? "Last reported payment"
+                                  : "Estimated next EMI"
+                              }`}
+                              className={`rounded px-1 py-1 text-[9px] md:text-xs truncate ${eventColor}`}
+                            >
+                              {emi.lender}
+                              <br />
+                              {emi.event_type === "paid" ? "PAID" : "EST."} · {formatINR(emi.amount)}
+                            </div>
                             );
                           })}
 
@@ -1190,7 +1220,7 @@ const bankEMIData = Object.values(
 
               {/* EMPTY STATE */}
 
-              {estimatedEMIs.length === 0 && (
+              {emiCalendarEvents.length === 0 && (
                 <div className="mt-6 rounded-lg bg-[#1B1A17]
                                 p-6 text-center">
 
@@ -1220,7 +1250,7 @@ const bankEMIData = Object.values(
                             rounded-xl p-5">
 
               <h3 className="font-semibold text-lg tracking-tight mb-4">
-                Estimated Debits – {monthName}
+                EMI Activity – {monthName}
               </h3>
 
               {selectedMonthEMIs.length > 0 ? (
@@ -1233,45 +1263,45 @@ const bankEMIData = Object.values(
                       <tr>
                         <th className="p-4">Lender</th>
                         <th className="p-4">Account Type</th>
-                        <th className="p-4">Last Payment</th>
-                        <th className="p-4">Estimated Next EMI</th>
+                        <th className="p-4">Event</th>
+                        <th className="p-4">Date</th>
                         <th className="p-4">Amount</th>
                       </tr>
                     </thead>
 
                     <tbody>
-
                       {selectedMonthEMIs.map((emi) => (
-
                         <tr
                           key={emi.id}
                           className="border-t border-[#302A20] hover:bg-[#C6A66B]/5 transition-colors"
                         >
+                          <td className="p-4">{emi.lender}</td>
+
+                          <td className="p-4">{emi.account_type}</td>
 
                           <td className="p-4">
-                            {emi.lender}
+                            <span
+                              className={
+                                emi.event_type === "paid"
+                                  ? "text-[#8FC99A]"
+                                  : "text-[#E0C58E]"
+                              }
+                            >
+                              {emi.event_type === "paid"
+                                ? "Last reported payment"
+                                : "Estimated next EMI"}
+                            </span>
                           </td>
 
                           <td className="p-4">
-                            {emi.account_type}
-                          </td>
-
-                          <td className="p-4">
-                            {formatDate(emi.last_payment_date)}
-                          </td>
-
-                          <td className="p-4">
-                            {formatDate(emi.estimated_date)}
+                            {formatDate(emi.event_date)}
                           </td>
 
                           <td className="p-4 font-medium">
                             {formatINR(emi.amount)}
                           </td>
-
                         </tr>
-
                       ))}
-
                     </tbody>
 
                   </table>

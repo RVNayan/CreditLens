@@ -335,7 +335,7 @@ function UploadPage({ onAnalysisComplete }: Props) {
               <input
                 id="credit-report"
                 type="file"
-                accept=".pdf,application/pdf"
+                accept=".pdf,.png,.jpg,.jpeg,.tif,.tiff,.bmp,.webp,.gif"
                 className="hidden"
                 onChange={(e) =>
                   setFile(e.target.files?.[0] ?? null)
