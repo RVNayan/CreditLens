@@ -1485,17 +1485,17 @@ const bankEMIData = Object.values(
 
                   const isToday = dateString === todayString;
 
-                  const dateObject = new Date(
-                    selectedYear,
-                    selectedMonth,
-                    day
-                  );
+                  // const dateObject = new Date(
+                  //   selectedYear,
+                  //   selectedMonth,
+                  //   day
+                  // );
 
-                  const todayObject = new Date(
-                    today.getFullYear(),
-                    today.getMonth(),
-                    today.getDate()
-                  );
+                  // const todayObject = new Date(
+                  //   today.getFullYear(),
+                  //   today.getMonth(),
+                  //   today.getDate()
+                  // );
 
                   // const isPast = dateObject < todayObject;
 
