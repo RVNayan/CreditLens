@@ -1497,7 +1497,7 @@ const bankEMIData = Object.values(
                     today.getDate()
                   );
 
-                  const isPast = dateObject < todayObject;
+                  // const isPast = dateObject < todayObject;
 
                   let dayColor = "bg-[#1B1A17]";
 
