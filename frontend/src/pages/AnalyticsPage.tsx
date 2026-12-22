@@ -683,7 +683,7 @@ const bankEMIData = Object.values(
 
               <tbody>
                 {displayedAccounts
-                  .map((account, index) => {
+                  .map((account) => {
 
                     const originalIndex = accounts.indexOf(account);
                     const accountKey = account.account_number ?? `${account.lender}-${account.account_type}-${originalIndex}`;
