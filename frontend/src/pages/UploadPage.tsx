@@ -329,7 +329,7 @@ function UploadPage({ onAnalysisComplete }: Props) {
               <p className="text-xs text-[#918B80] mt-2">
                 {file
                   ? `${(file.size / (1024 * 1024)).toFixed(2)} MB`
-                  : "PDF format only"}
+                  : "PDF/png format only"}
               </p>
 
               <input
@@ -362,7 +362,7 @@ function UploadPage({ onAnalysisComplete }: Props) {
             )}
 
             <p className="text-[10px] text-[#716B61] mt-5 text-center">
-              Please upload a valid PDF credit report.
+              Please upload a valid credit report.
             </p>
           </div>
         </section>

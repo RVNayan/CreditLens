@@ -1,6 +1,8 @@
 
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { Info } from "lucide-react";
+import React from "react"
 
 import {
   ResponsiveContainer,
@@ -42,6 +44,8 @@ const formatINR = (value: number) =>
     currency: "INR",
     maximumFractionDigits: 0,
   }).format(value);
+
+
 
 const formatDate = (value: string | null) => {
   if (!value) return "Not Reported";
@@ -89,8 +93,31 @@ function AnalyticsPage({ result }: Props) {
 
   const [selectedYear, setSelectedYear] =
     useState(new Date().getFullYear());
-
+  const [expandedLoan, setExpandedLoan] = useState<string | null>(null);  
   const accounts = result.accounts ?? [];
+
+
+  const [lenderFilter, setLenderFilter] = useState("All");
+  const [accountTypeFilter, setAccountTypeFilter] = useState("All");
+  const [statusFilter, setStatusFilter] = useState("All");
+
+  // Dynamic filter options and combined filtering for the accounts table.
+  const lenders = [...new Set(accounts.map((a) => a.lender).filter(Boolean))].sort();
+  const accountTypes = [...new Set(accounts.map((a) => a.account_type).filter(Boolean))].sort();
+  const accountStatuses = [...new Set(
+    accounts.map((a) => a.account_status ?? "Not Available")
+  )].sort();
+
+  const filteredAccounts = accounts.filter((account) =>
+    (lenderFilter === "All" || account.lender === lenderFilter) &&
+    (accountTypeFilter === "All" || account.account_type === accountTypeFilter) &&
+    (statusFilter === "All" || (account.account_status ?? "Not Available") === statusFilter)
+  );
+
+  const displayedAccounts = filteredAccounts.slice(
+    0,
+    showAllAccounts ? filteredAccounts.length : 3
+  );
 
   // -----------------------------
   // ACTIVE ACCOUNTS
@@ -147,7 +174,23 @@ const bankEMIData = Object.values(
     "#7C7568",
     "#B18B50",
   ];
+  // Aggregate based on Loan Type
+    const loanTypeEMIData = Object.values(
+    emiAccounts.reduce((acc, account) => {
+      const loanType = account.account_type?.trim() || "Other";
 
+      if (!acc[loanType]) {
+        acc[loanType] = {
+          loanType,
+          emi: 0,
+        };
+      }
+
+      acc[loanType].emi += account.emi_amount ?? 0;
+
+      return acc;
+    }, {} as Record<string, { loanType: string; emi: number }>)
+  );
   // Selected bank for interactive chart filtering
   const [selectedBank, setSelectedBank] = useState<string | null>(null);
 
@@ -227,6 +270,7 @@ const bankEMIData = Object.values(
       "Overdue Amount",
       "EMI Amount",
       "Last Payment Date",
+      "Date Opened",
       "Estimated Next EMI Date",
     ];
 
@@ -253,6 +297,7 @@ const bankEMIData = Object.values(
         account.overdue_amount ?? "",
         account.emi_amount ?? "",
         account.last_payment_date ?? "",
+        account.date_opened ?? "",
         estimatedDate,
       ];
     });
@@ -364,7 +409,9 @@ const bankEMIData = Object.values(
   const estimatedEvents = selectedMonthEMIs.filter(
     (emi) => emi.event_type === "estimated"
   );
+  //EMI ESTIMATION
 
+  
   // -----------------------------
   // NAVIGATION
   // -----------------------------
@@ -541,82 +588,424 @@ const bankEMIData = Object.values(
               </div>
             </div>
 
-            <div className="overflow-x-auto">
+                      
 
-              <table className="w-full text-sm text-left">
+            {/* Account filters */}
+            <div className="px-5 pb-5">
+              <div className="flex flex-wrap items-end gap-3">
 
-                <thead className="bg-[#211E18] text-[#C6A66B] uppercase tracking-wider text-xs">
-                  <tr>
-                    <th className="p-4">Lender</th>
-                    <th className="p-4">Account Type</th>
-                    <th className="p-4">Status</th>
-                    <th className="p-4">Outstanding</th>
-                    <th className="p-4">EMI</th>
-                    <th className="p-4">Last Payment</th>
-                  </tr>
-                </thead>
-
-                <tbody>
-
-                  {accounts
-                    .slice(
-                      0,
-                      showAllAccounts ? accounts.length : 3
-                    )
-                    .map((account, index) => (
-
-                      <tr
-                        key={account.account_number ?? index}
-                        className="border-t border-[#302A20]
-                                   hover:bg-[#1B1A17]"
-                      >
-
-                        <td className="p-4 font-medium">
-                          {account.lender}
-                        </td>
-
-                        <td className="p-4">
-                          {account.account_type}
-                        </td>
-
-                        <td className="p-4">
-                          {account.account_status ?? "Not Available"}
-                        </td>
-
-                        <td className="p-4">
-                          {account.outstanding_balance === null
-                            ? "Not Available"
-                            : formatINR(account.outstanding_balance)}
-                        </td>
-
-                        <td className="p-4">
-                          {account.emi_amount === null
-                            ? "Not Reported"
-                            : formatINR(account.emi_amount)}
-                        </td>
-
-                        <td className="p-4">
-                          {formatDate(account.last_payment_date)}
-                        </td>
-
-                      </tr>
+                <div className="flex-1 min-w-[160px]">
+                  <label className="block text-xs text-[#A6A096] mb-2">Lender</label>
+                  <select
+                    value={lenderFilter}
+                    onChange={(e) => {
+                      setLenderFilter(e.target.value);
+                      setExpandedLoan(null);
+                      setShowAllAccounts(false);
+                    }}
+                    className="w-full bg-[#211E18] border border-[#302A20] rounded-lg px-3 py-2.5 text-sm text-[#F2EBDD] outline-none focus:border-[#C6A66B]"
+                  >
+                    <option value="All">All Lenders</option>
+                    {lenders.map((lender) => (
+                      <option key={lender} value={lender}>{lender}</option>
                     ))}
+                  </select>
+                </div>
 
-                </tbody>
+                <div className="flex-1 min-w-[160px]">
+                  <label className="block text-xs text-[#A6A096] mb-2">Account Type</label>
+                  <select
+                    value={accountTypeFilter}
+                    onChange={(e) => {
+                      setAccountTypeFilter(e.target.value);
+                      setExpandedLoan(null);
+                      setShowAllAccounts(false);
+                    }}
+                    className="w-full bg-[#211E18] border border-[#302A20] rounded-lg px-3 py-2.5 text-sm text-[#F2EBDD] outline-none focus:border-[#C6A66B]"
+                  >
+                    <option value="All">All Account Types</option>
+                    {accountTypes.map((type) => (
+                      <option key={type} value={type}>{type}</option>
+                    ))}
+                  </select>
+                </div>
 
-              </table>
+                <div className="flex-1 min-w-[150px]">
+                  <label className="block text-xs text-[#A6A096] mb-2">Status</label>
+                  <select
+                    value={statusFilter}
+                    onChange={(e) => {
+                      setStatusFilter(e.target.value);
+                      setExpandedLoan(null);
+                      setShowAllAccounts(false);
+                    }}
+                    className="w-full bg-[#211E18] border border-[#302A20] rounded-lg px-3 py-2.5 text-sm text-[#F2EBDD] outline-none focus:border-[#C6A66B]"
+                  >
+                    <option value="All">All Statuses</option>
+                    {accountStatuses.map((status) => (
+                      <option key={status} value={status}>{status}</option>
+                    ))}
+                  </select>
+                </div>
 
-              {accounts.length === 0 && (
-                <p className="p-6 text-[#A6A096]">
-                  No accounts were extracted.
-                </p>
-              )}
+                <button
+                  onClick={() => {
+                    setLenderFilter("All");
+                    setAccountTypeFilter("All");
+                    setStatusFilter("All");
+                    setExpandedLoan(null);
+                    setShowAllAccounts(false);
+                  }}
+                  className="px-4 py-2.5 rounded-lg bg-[#302A20] hover:bg-[#403829] text-sm text-[#C6A66B] transition"
+                >
+                  Reset
+                </button>
+              </div>
 
+              <p className="text-xs text-[#8E887D] mt-3">
+                Showing {filteredAccounts.length} of {accounts.length} accounts
+              </p>
             </div>
 
-            {!showAllAccounts && accounts.length > 3 && (
+          <div className="overflow-x-auto">
+            <table className="w-full text-sm text-left">
+
+              <thead className="bg-[#211E18] text-[#C6A66B] uppercase tracking-wider text-xs">
+                <tr>
+                  <th className="p-4">Lender</th>
+                  <th className="p-4">Account Type</th>
+                  <th className="p-4">Status</th>
+                  <th className="p-4">Outstanding</th>
+                  <th className="p-4">EMI</th>
+                  <th className="p-4">Last Payment</th>
+                </tr>
+              </thead>
+
+              <tbody>
+                {displayedAccounts
+                  .map((account, index) => {
+
+                    const originalIndex = accounts.indexOf(account);
+                    const accountKey = account.account_number ?? `${account.lender}-${account.account_type}-${originalIndex}`;
+                    const isExpanded = expandedLoan === accountKey;
+
+                    const sanctioned = account.sanctioned_amount ?? 0;
+                    const outstanding = account.outstanding_balance ?? 0;
+
+                    const hasAmounts =
+                      account.sanctioned_amount !== null &&
+                      account.outstanding_balance !== null &&
+                      sanctioned > 0;
+
+                    // This is an indicative difference, not verified principal repaid.
+                    const impliedReduction = hasAmounts
+                      ? Math.max(0, sanctioned - outstanding)
+                      : 0;
+
+                    const outstandingPercent = hasAmounts
+                      ? Math.min(100, Math.max(0, outstanding / sanctioned * 100))
+                      : 0;
+
+                    const reductionPercent = hasAmounts
+                      ? Math.min(100, Math.max(0, impliedReduction / sanctioned * 100))
+                      : 0;
+
+                    return (
+                      <React.Fragment key={accountKey}>
+
+                        {/* Main account row */}
+                        <tr
+                          onClick={() =>
+                            setExpandedLoan(isExpanded ? null : accountKey)
+                          }
+                          className={`border-t border-[#302A20]
+                            cursor-pointer transition
+                            ${isExpanded
+                              ? "bg-[#211E18]"
+                              : "hover:bg-[#1B1A17]"
+                            }`}
+                        >
+
+                          <td className="p-4 font-medium">
+                            <div className="flex items-center gap-2">
+                              <span>{account.lender}</span>
+                              <Info size={14} className="text-[#C6A66B]" />
+                              <ChevronDown
+                                size={14}
+                                className={`text-[#8E887D] transition-transform
+                                  ${isExpanded ? "rotate-180" : ""}`}
+                              />
+                            </div>
+                          </td>
+
+                          <td className="p-4">
+                            {account.account_type}
+                          </td>
+
+                          <td className="p-4">
+                            {account.account_status ?? "Not Available"}
+                          </td>
+
+                          <td className="p-4 whitespace-nowrap">
+                            {account.outstanding_balance === null
+                              ? "Not Available"
+                              : formatINR(account.outstanding_balance)}
+                          </td>
+
+                          <td className="p-4 whitespace-nowrap">
+                            {account.emi_amount === null
+                              ? "Not Reported"
+                              : formatINR(account.emi_amount)}
+                          </td>
+
+                          <td className="p-4 whitespace-nowrap">
+                            {formatDate(account.last_payment_date)}
+                          </td>
+
+                        </tr>
+
+                        {/* Full-width expanded details */}
+                        {isExpanded && (
+                          <tr className="bg-[#191714]">
+                            <td colSpan={6} className="p-0">
+
+                              <div className="p-5 md:p-6 border-y border-[#6C5936]">
+
+                                {/* Header */}
+                                <div className="flex flex-wrap justify-between
+                                                items-start gap-3 mb-6">
+
+                                  <div>
+                                    <h3 className="text-lg font-semibold text-[#F2EBDD]">
+                                      {account.lender}
+                                    </h3>
+                                    <p className="text-xs text-[#A6A096] mt-1">
+                                      {account.account_type} · Individual Loan Analysis
+                                    </p>
+                                  </div>
+
+                                  <button
+                                    onClick={() => setExpandedLoan(null)}
+                                    className="text-xs text-[#C6A66B] hover:text-white"
+                                  >
+                                    Close Details ✕
+                                  </button>
+
+                                </div>
+
+                                {/* Loan metrics */}
+                                <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-6">
+
+                                  <div className="bg-[#211E18] rounded-xl p-4">
+                                    <p className="text-xs text-[#A6A096]">
+                                      Sanctioned Amount
+                                    </p>
+                                    <p className="text-lg font-semibold mt-2">
+                                      {account.sanctioned_amount === null
+                                        ? "Not Reported"
+                                        : formatINR(account.sanctioned_amount)}
+                                    </p>
+                                  </div>
+
+                                  <div className="bg-[#211E18] rounded-xl p-4">
+                                    <p className="text-xs text-[#A6A096]">
+                                      Outstanding Balance
+                                    </p>
+                                    <p className="text-lg font-semibold text-[#E6A06B] mt-2">
+                                      {account.outstanding_balance === null
+                                        ? "Not Reported"
+                                        : formatINR(account.outstanding_balance)}
+                                    </p>
+                                  </div>
+
+                                  <div className="bg-[#211E18] rounded-xl p-4">
+                                    <p className="text-xs text-[#A6A096]">
+                                      Monthly EMI
+                                    </p>
+                                    <p className="text-lg font-semibold mt-2">
+                                      {account.emi_amount === null
+                                        ? "Not Reported"
+                                        : formatINR(account.emi_amount)}
+                                    </p>
+                                  </div>
+
+                                  <div className="bg-[#211E18] rounded-xl p-4">
+                                    <p className="text-xs text-[#A6A096]">
+                                      Overdue Amount
+                                    </p>
+                                    <p className={`text-lg font-semibold mt-2 ${
+                                      (account.overdue_amount ?? 0) > 0
+                                        ? "text-red-400"
+                                        : "text-green-400"
+                                    }`}>
+                                      {account.overdue_amount === null
+                                        ? "Not Reported"
+                                        : formatINR(account.overdue_amount)}
+                                    </p>
+                                  </div>
+
+                                </div>
+
+                                {/* Repayment position */}
+                                <div className="bg-[#211E18] rounded-xl p-4 md:p-5 mb-6">
+
+                                  <h4 className="font-semibold mb-1">
+                                    Loan Balance Position
+                                  </h4>
+
+                                  <p className="text-xs text-[#A6A096] mb-5">
+                                    Comparison of reported outstanding balance against sanctioned amount.
+                                  </p>
+
+                                  {hasAmounts ? (
+                                    <>
+                                      <div className="flex flex-wrap justify-between gap-2 text-xs mb-2">
+
+                                        <span className="text-green-400">
+                                          Implied reduction: {formatINR(impliedReduction)}
+                                          {" "}({reductionPercent.toFixed(1)}%)
+                                        </span>
+
+                                        <span className="text-red-400">
+                                          Outstanding: {formatINR(outstanding)}
+                                          {" "}({outstandingPercent.toFixed(1)}%)
+                                        </span>
+
+                                      </div>
+
+                                      <div className="h-4 flex rounded-full overflow-hidden bg-[#302A20]">
+
+                                        <div
+                                          className="bg-green-500 transition-all"
+                                          style={{ width: `${reductionPercent}%` }}
+                                        />
+
+                                        <div
+                                          className="bg-red-500 transition-all"
+                                          style={{ width: `${outstandingPercent}%` }}
+                                        />
+
+                                      </div>
+
+                                      <div className="flex justify-between mt-3 text-xs text-[#A6A096]">
+                                        <span>Sanctioned: {formatINR(sanctioned)}</span>
+                                        <span>100%</span>
+                                      </div>
+
+                                      <p className="text-[11px] text-[#8E887D] mt-4">
+                                        Green represents the difference between sanctioned
+                                        and outstanding amounts. It is not verified
+                                        cumulative principal repayment. Red represents
+                                        the reported outstanding balance, not necessarily
+                                        overdue instalments.
+                                      </p>
+                                    </>
+                                  ) : (
+                                    <p className="text-sm text-[#A6A096]">
+                                      Insufficient reported amounts to calculate the balance position.
+                                    </p>
+                                  )}
+
+                                </div>
+
+                                {/* Additional loan details */}
+                                <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+
+                                  <div className="bg-[#211E18] rounded-xl p-4">
+
+                                    <h4 className="font-semibold text-[#C6A66B] mb-4">
+                                      Account Information
+                                    </h4>
+
+                                    <div className="space-y-3 text-sm">
+
+                                      <div className="flex justify-between gap-3">
+                                        <span className="text-[#A6A096]">Date Opened</span>
+                                        <span>{formatDate(account.date_opened)}</span>
+                                      </div>
+
+                                      <div className="flex justify-between gap-3">
+                                        <span className="text-[#A6A096]">Date Closed</span>
+                                        <span>{formatDate(account.date_closed)}</span>
+                                      </div>
+
+                                      <div className="flex justify-between gap-3">
+                                        <span className="text-[#A6A096]">Payment Frequency</span>
+                                        <span>{account.payment_frequency ?? "Not Reported"}</span>
+                                      </div>
+
+                                      <div className="flex justify-between gap-3">
+                                        <span className="text-[#A6A096]">Account Status</span>
+                                        <span>{account.account_status ?? "Not Reported"}</span>
+                                      </div>
+
+                                    </div>
+                                  </div>
+
+                                  <div className="bg-[#211E18] rounded-xl p-4">
+
+                                    <h4 className="font-semibold text-[#C6A66B] mb-4">
+                                      Repayment & Interest Information
+                                    </h4>
+
+                                    <div className="space-y-3 text-sm">
+
+                                      <div className="flex justify-between gap-3">
+                                        <span className="text-[#A6A096]">Last Payment Date</span>
+                                        <span>{formatDate(account.last_payment_date)}</span>
+                                      </div>
+
+                                      <div className="flex justify-between gap-3">
+                                        <span className="text-[#A6A096]">Overdue Amount</span>
+                                        <span>
+                                          {account.overdue_amount === null
+                                            ? "Not Reported"
+                                            : formatINR(account.overdue_amount)}
+                                        </span>
+                                      </div>
+
+                                      <div className="flex justify-between gap-3">
+                                        <span className="text-[#A6A096]">Estimated ROI</span>
+                                        <span className="text-[#E6C58C]">
+                                          Not Available
+                                        </span>
+                                      </div>
+
+                                      <p className="text-[11px] text-[#8E887D] pt-2">
+                                        ROI requires a reported interest rate or sufficient
+                                        repayment and tenure information. It cannot be
+                                        reliably calculated from the current fields.
+                                      </p>
+
+                                    </div>
+                                  </div>
+
+                                </div>
+
+                              </div>
+                            </td>
+                          </tr>
+                        )}
+
+                      </React.Fragment>
+                    );
+                  })}
+              </tbody>
+
+            </table>
+
+            {filteredAccounts.length === 0 && (
+              <p className="p-6 text-[#A6A096] text-center">
+                No accounts match the selected filters.
+              </p>
+            )}
+
+          </div>
+
+
+            {!showAllAccounts && filteredAccounts.length > 3 && (
               <p className="p-4 text-xs text-[#8E887D]">
-                Showing 3 of {accounts.length} accounts.
+                Showing 3 of {filteredAccounts.length} matching accounts.
               </p>
             )}
 
@@ -691,83 +1080,62 @@ const bankEMIData = Object.values(
 
         <div className="bg-[#141414] border border-[#302A20] rounded-xl p-5">
 
-          <div className="mb-4">
-            <h3 className="font-semibold">
-              Bank-wise EMI Distribution
-            </h3>
+        <div className="mb-4">
+          <h3 className="font-semibold">
+            Loan Type-wise EMI Distribution
+          </h3>
 
-            <p className="text-xs text-[#A6A096] mt-1">
-              Share of total reported monthly EMI
-            </p>
-          </div>
-
-          <div className="h-80">
-
-            <ResponsiveContainer width="100%" height="100%">
-              <PieChart>
-
-                <Pie
-                  data={bankEMIData}
-                  dataKey="emi"
-                  nameKey="bank"
-                  cx="50%"
-                  cy="50%"
-                  innerRadius={75}
-                  outerRadius={110}
-                  paddingAngle={3}
-                  onClick={(_, index) => {
-                  const bank = bankEMIData[index]?.bank;
-
-                  if (bank) {
-                    setSelectedBank(
-                      bank === selectedBank ? null : bank
-                    );
-                  }
-                }}
-                  style={{ cursor: "pointer", outline: "none" }}
-                >
-
-                  {bankEMIData.map((entry, index) => (
-                    <Cell
-                      key={entry.bank}
-                      fill={chartColors[index % chartColors.length]}
-                      opacity={
-                        selectedBank && selectedBank !== entry.bank
-                          ? 0.35
-                          : 1
-                      }
-                      stroke={
-                        selectedBank === entry.bank
-                          ? "#ffffff"
-                          : "none"
-                      }
-                      strokeWidth={2}
-                    />
-                  ))}
-
-                </Pie>
-
-                <Tooltip
-                  formatter={(value) => formatINR(Number(value))}
-                  contentStyle={{
-                    backgroundColor: "#141414",
-                    border: "1px solid #6C5936",
-                    borderRadius: "8px",
-                    color: "#F2EBDD",
-                  }}
-                />
-
-                <Legend
-                  verticalAlign="bottom"
-                  wrapperStyle={{ fontSize: "12px" }}
-                />
-
-              </PieChart>
-            </ResponsiveContainer>
-
-          </div>
+          <p className="text-xs text-[#A6A096] mt-1">
+            Share of total reported monthly EMI across all banks
+          </p>
         </div>
 
+        <div className="h-80">
+
+          <ResponsiveContainer width="100%" height="100%">
+            <PieChart>
+
+              <Pie
+                data={loanTypeEMIData}
+                dataKey="emi"
+                nameKey="loanType"
+                cx="50%"
+                cy="50%"
+                innerRadius={75}
+                outerRadius={110}
+                paddingAngle={3}
+                style={{ outline: "none" }}
+              >
+
+                {loanTypeEMIData.map((entry, index) => (
+                  <Cell
+                    key={entry.loanType}
+                    fill={chartColors[index % chartColors.length]}
+                  />
+                ))}
+
+              </Pie>
+
+              <Tooltip
+                formatter={(value) => formatINR(Number(value))}
+                contentStyle={{
+                  backgroundColor: "#141414",
+                  border: "1px solid #6C5936",
+                  borderRadius: "8px",
+                  color: "#F2EBDD",
+                }}
+              />
+
+              <Legend
+                verticalAlign="bottom"
+                wrapperStyle={{ fontSize: "12px" }}
+              />
+
+            </PieChart>
+          </ResponsiveContainer>
+
+        </div>
+      </div>
         {/* BANK-WISE BAR CHART */}
 
         <div className="bg-[#141414] border border-[#302A20] rounded-xl p-5">
